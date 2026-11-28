@@ -9,72 +9,33 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as SignupRouteImport } from './routes/signup'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as ProviderRouteImport } from './routes/provider'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
-import { Route as DashboardRouteImport } from './routes/dashboard'
-import { Route as CustomerRouteImport } from './routes/customer'
-import { Route as BookingRouteImport } from './routes/booking'
-import { Route as BecomeProviderRouteImport } from './routes/become-provider'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as CustomerIndexRouteImport } from './routes/customer.index'
-import { Route as CustomerSupportRouteImport } from './routes/customer.support'
-import { Route as CustomerSettingsRouteImport } from './routes/customer.settings'
-import { Route as CustomerReviewsRouteImport } from './routes/customer.reviews'
-import { Route as CustomerProfileRouteImport } from './routes/customer.profile'
-import { Route as CustomerPaymentsRouteImport } from './routes/customer.payments'
-import { Route as CustomerMessagesRouteImport } from './routes/customer.messages'
-import { Route as CustomerBookingsRouteImport } from './routes/customer.bookings'
-import { Route as CustomerBookRouteImport } from './routes/customer.book'
-import { Route as CustomerAddressesRouteImport } from './routes/customer.addresses'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as BecomeProviderRouteImport } from './routes/become-provider'
+import { Route as BookingRouteImport } from './routes/booking'
+import { Route as CustomerRouteImport } from './routes/customer'
+import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as ProviderRouteImport } from './routes/provider'
+import { Route as QuoteRouteImport } from './routes/quote'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AuthRoleRouteImport } from './routes/auth.$role'
+import { Route as CustomerIndexRouteImport } from './routes/customer.index'
+import { Route as CustomerAddressesRouteImport } from './routes/customer.addresses'
+import { Route as CustomerBookRouteImport } from './routes/customer.book'
+import { Route as CustomerBookingsRouteImport } from './routes/customer.bookings'
+import { Route as CustomerMessagesRouteImport } from './routes/customer.messages'
+import { Route as CustomerPaymentsRouteImport } from './routes/customer.payments'
+import { Route as CustomerProfileRouteImport } from './routes/customer.profile'
+import { Route as CustomerReviewsRouteImport } from './routes/customer.reviews'
+import { Route as CustomerSettingsRouteImport } from './routes/customer.settings'
+import { Route as CustomerSupportRouteImport } from './routes/customer.support'
 
-const SignupRoute = SignupRouteImport.update({
-  id: '/signup',
-  path: '/signup',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProviderRoute = ProviderRouteImport.update({
-  id: '/provider',
-  path: '/provider',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
-  id: '/forgot-password',
-  path: '/forgot-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CustomerRoute = CustomerRouteImport.update({
-  id: '/customer',
-  path: '/customer',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BookingRoute = BookingRouteImport.update({
-  id: '/booking',
-  path: '/booking',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BecomeProviderRoute = BecomeProviderRouteImport.update({
-  id: '/become-provider',
-  path: '/become-provider',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -82,9 +43,59 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const BecomeProviderRoute = BecomeProviderRouteImport.update({
+  id: '/become-provider',
+  path: '/become-provider',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BookingRoute = BookingRouteImport.update({
+  id: '/booking',
+  path: '/booking',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CustomerRoute = CustomerRouteImport.update({
+  id: '/customer',
+  path: '/customer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProviderRoute = ProviderRouteImport.update({
+  id: '/provider',
+  path: '/provider',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuoteRoute = QuoteRouteImport.update({
+  id: '/quote',
+  path: '/quote',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoleRoute = AuthRoleRouteImport.update({
+  id: '/auth/$role',
+  path: '/auth/$role',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CustomerIndexRoute = CustomerIndexRouteImport.update({
@@ -92,39 +103,9 @@ const CustomerIndexRoute = CustomerIndexRouteImport.update({
   path: '/',
   getParentRoute: () => CustomerRoute,
 } as any)
-const CustomerSupportRoute = CustomerSupportRouteImport.update({
-  id: '/support',
-  path: '/support',
-  getParentRoute: () => CustomerRoute,
-} as any)
-const CustomerSettingsRoute = CustomerSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => CustomerRoute,
-} as any)
-const CustomerReviewsRoute = CustomerReviewsRouteImport.update({
-  id: '/reviews',
-  path: '/reviews',
-  getParentRoute: () => CustomerRoute,
-} as any)
-const CustomerProfileRoute = CustomerProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => CustomerRoute,
-} as any)
-const CustomerPaymentsRoute = CustomerPaymentsRouteImport.update({
-  id: '/payments',
-  path: '/payments',
-  getParentRoute: () => CustomerRoute,
-} as any)
-const CustomerMessagesRoute = CustomerMessagesRouteImport.update({
-  id: '/messages',
-  path: '/messages',
-  getParentRoute: () => CustomerRoute,
-} as any)
-const CustomerBookingsRoute = CustomerBookingsRouteImport.update({
-  id: '/bookings',
-  path: '/bookings',
+const CustomerAddressesRoute = CustomerAddressesRouteImport.update({
+  id: '/addresses',
+  path: '/addresses',
   getParentRoute: () => CustomerRoute,
 } as any)
 const CustomerBookRoute = CustomerBookRouteImport.update({
@@ -132,15 +113,40 @@ const CustomerBookRoute = CustomerBookRouteImport.update({
   path: '/book',
   getParentRoute: () => CustomerRoute,
 } as any)
-const CustomerAddressesRoute = CustomerAddressesRouteImport.update({
-  id: '/addresses',
-  path: '/addresses',
+const CustomerBookingsRoute = CustomerBookingsRouteImport.update({
+  id: '/bookings',
+  path: '/bookings',
   getParentRoute: () => CustomerRoute,
 } as any)
-const AuthRoleRoute = AuthRoleRouteImport.update({
-  id: '/auth/$role',
-  path: '/auth/$role',
-  getParentRoute: () => rootRouteImport,
+const CustomerMessagesRoute = CustomerMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => CustomerRoute,
+} as any)
+const CustomerPaymentsRoute = CustomerPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => CustomerRoute,
+} as any)
+const CustomerProfileRoute = CustomerProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => CustomerRoute,
+} as any)
+const CustomerReviewsRoute = CustomerReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
+  getParentRoute: () => CustomerRoute,
+} as any)
+const CustomerSettingsRoute = CustomerSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => CustomerRoute,
+} as any)
+const CustomerSupportRoute = CustomerSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => CustomerRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -153,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/provider': typeof ProviderRoute
+  '/quote': typeof QuoteRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/auth/$role': typeof AuthRoleRoute
@@ -176,6 +183,7 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/provider': typeof ProviderRoute
+  '/quote': typeof QuoteRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/auth/$role': typeof AuthRoleRoute
@@ -201,6 +209,7 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/provider': typeof ProviderRoute
+  '/quote': typeof QuoteRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/auth/$role': typeof AuthRoleRoute
@@ -227,6 +236,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/login'
     | '/provider'
+    | '/quote'
     | '/reset-password'
     | '/signup'
     | '/auth/$role'
@@ -250,6 +260,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/login'
     | '/provider'
+    | '/quote'
     | '/reset-password'
     | '/signup'
     | '/auth/$role'
@@ -274,6 +285,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/login'
     | '/provider'
+    | '/quote'
     | '/reset-password'
     | '/signup'
     | '/auth/$role'
@@ -299,6 +311,7 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   ProviderRoute: typeof ProviderRoute
+  QuoteRoute: typeof QuoteRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
   AuthRoleRoute: typeof AuthRoleRoute
@@ -306,67 +319,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/signup': {
-      id: '/signup'
-      path: '/signup'
-      fullPath: '/signup'
-      preLoaderRoute: typeof SignupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/provider': {
-      id: '/provider'
-      path: '/provider'
-      fullPath: '/provider'
-      preLoaderRoute: typeof ProviderRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/forgot-password': {
-      id: '/forgot-password'
-      path: '/forgot-password'
-      fullPath: '/forgot-password'
-      preLoaderRoute: typeof ForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/customer': {
-      id: '/customer'
-      path: '/customer'
-      fullPath: '/customer'
-      preLoaderRoute: typeof CustomerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/booking': {
-      id: '/booking'
-      path: '/booking'
-      fullPath: '/booking'
-      preLoaderRoute: typeof BookingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/become-provider': {
-      id: '/become-provider'
-      path: '/become-provider'
-      fullPath: '/become-provider'
-      preLoaderRoute: typeof BecomeProviderRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -376,11 +333,81 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/become-provider': {
+      id: '/become-provider'
+      path: '/become-provider'
+      fullPath: '/become-provider'
+      preLoaderRoute: typeof BecomeProviderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/booking': {
+      id: '/booking'
+      path: '/booking'
+      fullPath: '/booking'
+      preLoaderRoute: typeof BookingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/customer': {
+      id: '/customer'
+      path: '/customer'
+      fullPath: '/customer'
+      preLoaderRoute: typeof CustomerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/provider': {
+      id: '/provider'
+      path: '/provider'
+      fullPath: '/provider'
+      preLoaderRoute: typeof ProviderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quote': {
+      id: '/quote'
+      path: '/quote'
+      fullPath: '/quote'
+      preLoaderRoute: typeof QuoteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/$role': {
+      id: '/auth/$role'
+      path: '/auth/$role'
+      fullPath: '/auth/$role'
+      preLoaderRoute: typeof AuthRoleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/customer/': {
@@ -390,53 +417,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CustomerIndexRouteImport
       parentRoute: typeof CustomerRoute
     }
-    '/customer/support': {
-      id: '/customer/support'
-      path: '/support'
-      fullPath: '/customer/support'
-      preLoaderRoute: typeof CustomerSupportRouteImport
-      parentRoute: typeof CustomerRoute
-    }
-    '/customer/settings': {
-      id: '/customer/settings'
-      path: '/settings'
-      fullPath: '/customer/settings'
-      preLoaderRoute: typeof CustomerSettingsRouteImport
-      parentRoute: typeof CustomerRoute
-    }
-    '/customer/reviews': {
-      id: '/customer/reviews'
-      path: '/reviews'
-      fullPath: '/customer/reviews'
-      preLoaderRoute: typeof CustomerReviewsRouteImport
-      parentRoute: typeof CustomerRoute
-    }
-    '/customer/profile': {
-      id: '/customer/profile'
-      path: '/profile'
-      fullPath: '/customer/profile'
-      preLoaderRoute: typeof CustomerProfileRouteImport
-      parentRoute: typeof CustomerRoute
-    }
-    '/customer/payments': {
-      id: '/customer/payments'
-      path: '/payments'
-      fullPath: '/customer/payments'
-      preLoaderRoute: typeof CustomerPaymentsRouteImport
-      parentRoute: typeof CustomerRoute
-    }
-    '/customer/messages': {
-      id: '/customer/messages'
-      path: '/messages'
-      fullPath: '/customer/messages'
-      preLoaderRoute: typeof CustomerMessagesRouteImport
-      parentRoute: typeof CustomerRoute
-    }
-    '/customer/bookings': {
-      id: '/customer/bookings'
-      path: '/bookings'
-      fullPath: '/customer/bookings'
-      preLoaderRoute: typeof CustomerBookingsRouteImport
+    '/customer/addresses': {
+      id: '/customer/addresses'
+      path: '/addresses'
+      fullPath: '/customer/addresses'
+      preLoaderRoute: typeof CustomerAddressesRouteImport
       parentRoute: typeof CustomerRoute
     }
     '/customer/book': {
@@ -446,19 +431,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CustomerBookRouteImport
       parentRoute: typeof CustomerRoute
     }
-    '/customer/addresses': {
-      id: '/customer/addresses'
-      path: '/addresses'
-      fullPath: '/customer/addresses'
-      preLoaderRoute: typeof CustomerAddressesRouteImport
+    '/customer/bookings': {
+      id: '/customer/bookings'
+      path: '/bookings'
+      fullPath: '/customer/bookings'
+      preLoaderRoute: typeof CustomerBookingsRouteImport
       parentRoute: typeof CustomerRoute
     }
-    '/auth/$role': {
-      id: '/auth/$role'
-      path: '/auth/$role'
-      fullPath: '/auth/$role'
-      preLoaderRoute: typeof AuthRoleRouteImport
-      parentRoute: typeof rootRouteImport
+    '/customer/messages': {
+      id: '/customer/messages'
+      path: '/messages'
+      fullPath: '/customer/messages'
+      preLoaderRoute: typeof CustomerMessagesRouteImport
+      parentRoute: typeof CustomerRoute
+    }
+    '/customer/payments': {
+      id: '/customer/payments'
+      path: '/payments'
+      fullPath: '/customer/payments'
+      preLoaderRoute: typeof CustomerPaymentsRouteImport
+      parentRoute: typeof CustomerRoute
+    }
+    '/customer/profile': {
+      id: '/customer/profile'
+      path: '/profile'
+      fullPath: '/customer/profile'
+      preLoaderRoute: typeof CustomerProfileRouteImport
+      parentRoute: typeof CustomerRoute
+    }
+    '/customer/reviews': {
+      id: '/customer/reviews'
+      path: '/reviews'
+      fullPath: '/customer/reviews'
+      preLoaderRoute: typeof CustomerReviewsRouteImport
+      parentRoute: typeof CustomerRoute
+    }
+    '/customer/settings': {
+      id: '/customer/settings'
+      path: '/settings'
+      fullPath: '/customer/settings'
+      preLoaderRoute: typeof CustomerSettingsRouteImport
+      parentRoute: typeof CustomerRoute
+    }
+    '/customer/support': {
+      id: '/customer/support'
+      path: '/support'
+      fullPath: '/customer/support'
+      preLoaderRoute: typeof CustomerSupportRouteImport
+      parentRoute: typeof CustomerRoute
     }
   }
 }
@@ -503,6 +523,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   ProviderRoute: ProviderRoute,
+  QuoteRoute: QuoteRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
   AuthRoleRoute: AuthRoleRoute,
@@ -510,3 +531,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

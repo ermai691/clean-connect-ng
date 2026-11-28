@@ -51,9 +51,17 @@ export const SERVICE_CATALOG: CatalogService[] = [
     price: 15000,
     pricingType: "fixed",
     shortDesc: "Regular top-to-bottom home cleaning by trusted local pros.",
-    longDesc: "A thorough refresh for your home — dusting, mopping, kitchen and bathroom care, and trash removal.",
+    longDesc:
+      "A thorough refresh for your home — dusting, mopping, kitchen and bathroom care, and trash removal.",
     duration: "2–4 Hours",
-    included: ["Dusting", "Vacuuming", "Bathroom cleaning", "Kitchen cleaning", "Mopping", "Trash removal"],
+    included: [
+      "Dusting",
+      "Vacuuming",
+      "Bathroom cleaning",
+      "Kitchen cleaning",
+      "Mopping",
+      "Trash removal",
+    ],
     formFields: [],
   },
   {
@@ -63,11 +71,30 @@ export const SERVICE_CATALOG: CatalogService[] = [
     icon: "fa-spray-can-sparkles",
     price: 35000,
     pricingType: "quote",
-    shortDesc: "Starting from ₦35,000. Final price depends on property size, condition and CleanConnect's assessment.",
-    longDesc: "Detailed cleaning of every corner. Every Deep Cleaning job is quoted after CleanConnect reviews the property details. The displayed amount is not the final price.",
+    shortDesc:
+      "Starting from ₦35,000. Final price depends on property size, condition and CleanConnect's assessment.",
+    longDesc:
+      "Detailed cleaning of every corner. Every Deep Cleaning job is quoted after CleanConnect reviews the property details. The displayed amount is not the final price.",
     duration: "4–6 Hours (estimate)",
-    included: ["Baseboards", "Inside cabinets", "Appliance detail", "Grout scrub", "Windows interior", "Full sanitize"],
-    formFields: ["property_type", "rooms", "property_size", "debris_level", "description", "preferred_date", "preferred_time", "photos", "additional_notes"],
+    included: [
+      "Baseboards",
+      "Inside cabinets",
+      "Appliance detail",
+      "Grout scrub",
+      "Windows interior",
+      "Full sanitize",
+    ],
+    formFields: [
+      "property_type",
+      "rooms",
+      "property_size",
+      "debris_level",
+      "description",
+      "preferred_date",
+      "preferred_time",
+      "photos",
+      "additional_notes",
+    ],
   },
   {
     id: "movein",
@@ -77,9 +104,17 @@ export const SERVICE_CATALOG: CatalogService[] = [
     price: 40000,
     pricingType: "fixed",
     shortDesc: "Start fresh in your new home — sparkling from day one.",
-    longDesc: "Move-in ready. We deep clean the empty space before your furniture and belongings arrive.",
+    longDesc:
+      "Move-in ready. We deep clean the empty space before your furniture and belongings arrive.",
     duration: "5–7 Hours",
-    included: ["Full sanitize", "Cabinet interiors", "Appliance clean", "Floors detailed", "Windows", "Bathrooms"],
+    included: [
+      "Full sanitize",
+      "Cabinet interiors",
+      "Appliance clean",
+      "Floors detailed",
+      "Windows",
+      "Bathrooms",
+    ],
     formFields: [],
   },
   {
@@ -92,7 +127,14 @@ export const SERVICE_CATALOG: CatalogService[] = [
     shortDesc: "Get your deposit back with a landlord-grade clean.",
     longDesc: "Detailed clean designed to meet inspection standards for handover.",
     duration: "5–7 Hours",
-    included: ["Wall spot clean", "Deep bathroom", "Kitchen degrease", "Windows", "Floors", "Sanitize"],
+    included: [
+      "Wall spot clean",
+      "Deep bathroom",
+      "Kitchen degrease",
+      "Windows",
+      "Floors",
+      "Sanitize",
+    ],
     formFields: [],
   },
   {
@@ -129,7 +171,8 @@ export const SERVICE_CATALOG: CatalogService[] = [
     price: 8000,
     pricingType: "fixed",
     shortDesc: "Pick-up, wash, iron and delivery — as fast as 24 hours.",
-    longDesc: "Full-service laundry with fabric-safe detergents and crisp ironing. Pick-up and delivery included. Price is per the existing package, not a new rate.",
+    longDesc:
+      "Full-service laundry with fabric-safe detergents and crisp ironing. Pick-up and delivery included. Price is per the existing package, not a new rate.",
     duration: "24–48 Hours",
     included: ["Pick-up", "Wash & dry", "Ironing", "Folding", "Packaging", "Delivery"],
     formFields: [],
@@ -141,11 +184,22 @@ export const SERVICE_CATALOG: CatalogService[] = [
     icon: "fa-building",
     price: 25000,
     pricingType: "quote",
-    shortDesc: "Starting from ₦25,000. Final price depends on size, frequency and CleanConnect's assessment.",
+    shortDesc:
+      "Starting from ₦25,000. Final price depends on size, frequency and CleanConnect's assessment.",
     longDesc: "Recurring or one-off office cleaning. The card price is indicative only.",
     duration: "3–5 Hours (estimate)",
     included: ["Desk sanitize", "Restrooms", "Kitchenette", "Trash", "Floors", "Common areas"],
-    formFields: ["property_size", "rooms", "floors", "frequency", "description", "preferred_date", "preferred_time", "photos", "additional_notes"],
+    formFields: [
+      "property_size",
+      "rooms",
+      "floors",
+      "frequency",
+      "description",
+      "preferred_date",
+      "preferred_time",
+      "photos",
+      "additional_notes",
+    ],
   },
   {
     id: "postcon",
@@ -154,11 +208,30 @@ export const SERVICE_CATALOG: CatalogService[] = [
     icon: "fa-helmet-safety",
     price: 60000,
     pricingType: "quote",
-    shortDesc: "Starting from ₦60,000. Final price depends on debris, area and whether an inspection is required.",
-    longDesc: "Heavy-duty cleaning after construction. CleanConnect issues the final quotation after reviewing the request.",
+    shortDesc:
+      "Starting from ₦60,000. Final price depends on debris, area and whether an inspection is required.",
+    longDesc:
+      "Heavy-duty cleaning after construction. CleanConnect issues the final quotation after reviewing the request.",
     duration: "6–10 Hours (estimate)",
-    included: ["Dust removal", "Paint spots", "Debris", "Window residue", "Floor polish", "Sanitize"],
-    formFields: ["property_type", "property_size", "rooms", "construction_status", "debris_level", "description", "preferred_date", "photos", "additional_notes"],
+    included: [
+      "Dust removal",
+      "Paint spots",
+      "Debris",
+      "Window residue",
+      "Floor polish",
+      "Sanitize",
+    ],
+    formFields: [
+      "property_type",
+      "property_size",
+      "rooms",
+      "construction_status",
+      "debris_level",
+      "description",
+      "preferred_date",
+      "photos",
+      "additional_notes",
+    ],
   },
   {
     id: "postreno",
@@ -167,11 +240,29 @@ export const SERVICE_CATALOG: CatalogService[] = [
     icon: "fa-paint-roller",
     price: 55000,
     pricingType: "quote",
-    shortDesc: "Starting from ₦55,000. Final price depends on the renovation type and areas affected.",
+    shortDesc:
+      "Starting from ₦55,000. Final price depends on the renovation type and areas affected.",
     longDesc: "Cleaning after painting, flooring, kitchen, bathroom or a full renovation.",
     duration: "5–9 Hours (estimate)",
-    included: ["Paint residue", "Dust & debris", "Floor care", "Windows", "Fixtures", "Final sanitize"],
-    formFields: ["property_type", "property_size", "rooms", "construction_status", "debris_level", "description", "preferred_date", "photos", "additional_notes"],
+    included: [
+      "Paint residue",
+      "Dust & debris",
+      "Floor care",
+      "Windows",
+      "Fixtures",
+      "Final sanitize",
+    ],
+    formFields: [
+      "property_type",
+      "property_size",
+      "rooms",
+      "construction_status",
+      "debris_level",
+      "description",
+      "preferred_date",
+      "photos",
+      "additional_notes",
+    ],
   },
   {
     id: "fumigation",
@@ -180,11 +271,20 @@ export const SERVICE_CATALOG: CatalogService[] = [
     icon: "fa-bug-slash",
     price: 30000,
     pricingType: "quote",
-    shortDesc: "Starting from ₦30,000. Treatment is quoted after the pest type and severity are reviewed.",
-    longDesc: "Pest treatment for homes and businesses. Preparation and re-entry instructions are given by the CleanConnect team. No treatment warranty is promised on this page.",
+    shortDesc:
+      "Starting from ₦30,000. Treatment is quoted after the pest type and severity are reviewed.",
+    longDesc:
+      "Pest treatment for homes and businesses. Preparation and re-entry instructions are given by the CleanConnect team. No treatment warranty is promised on this page.",
     duration: "2–4 Hours (estimate)",
     included: ["Inspection", "Treatment", "Follow-up plan"],
-    formFields: ["property_type", "property_size", "description", "preferred_date", "photos", "additional_notes"],
+    formFields: [
+      "property_type",
+      "property_size",
+      "description",
+      "preferred_date",
+      "photos",
+      "additional_notes",
+    ],
   },
   {
     id: "event",
@@ -197,7 +297,17 @@ export const SERVICE_CATALOG: CatalogService[] = [
     longDesc: "Cleaning before, during or after an event. CleanConnect decides the team size.",
     duration: "4–8 Hours (estimate)",
     included: ["Trash removal", "Floors", "Furniture reset", "Restrooms", "Kitchen", "Sanitize"],
-    formFields: ["event_type", "attendance", "venue_size", "event_timing", "description", "preferred_date", "preferred_time", "photos", "additional_notes"],
+    formFields: [
+      "event_type",
+      "attendance",
+      "venue_size",
+      "event_timing",
+      "description",
+      "preferred_date",
+      "preferred_time",
+      "photos",
+      "additional_notes",
+    ],
   },
   {
     id: "commercial",
@@ -210,7 +320,16 @@ export const SERVICE_CATALOG: CatalogService[] = [
     longDesc: "Cleaning for shops, gyms, showrooms and other commercial spaces.",
     duration: "4–8 Hours (estimate)",
     included: ["Floors", "Restrooms", "Windows", "Common areas", "Sanitize", "Trash"],
-    formFields: ["property_type", "property_size", "floors", "frequency", "description", "preferred_date", "photos", "additional_notes"],
+    formFields: [
+      "property_type",
+      "property_size",
+      "floors",
+      "frequency",
+      "description",
+      "preferred_date",
+      "photos",
+      "additional_notes",
+    ],
   },
   {
     id: "school",
@@ -223,7 +342,16 @@ export const SERVICE_CATALOG: CatalogService[] = [
     longDesc: "Cleaning for nurseries, primary, secondary and tertiary schools.",
     duration: "5–8 Hours (estimate)",
     included: ["Classrooms", "Restrooms", "Cafeteria", "Playground", "Sanitize", "Waste"],
-    formFields: ["classrooms", "floors", "facilities", "frequency", "description", "preferred_date", "photos", "additional_notes"],
+    formFields: [
+      "classrooms",
+      "floors",
+      "facilities",
+      "frequency",
+      "description",
+      "preferred_date",
+      "photos",
+      "additional_notes",
+    ],
   },
   {
     id: "hospital",
@@ -232,11 +360,21 @@ export const SERVICE_CATALOG: CatalogService[] = [
     icon: "fa-hospital",
     price: 80000,
     pricingType: "quote",
-    shortDesc: "Starting from ₦80,000. Accepted only where CleanConnect has suitable trained staff.",
-    longDesc: "Clinic, hospital, diagnostic centre or laboratory cleaning. This page does not claim a healthcare certification.",
+    shortDesc:
+      "Starting from ₦80,000. Accepted only where CleanConnect has suitable trained staff.",
+    longDesc:
+      "Clinic, hospital, diagnostic centre or laboratory cleaning. This page does not claim a healthcare certification.",
     duration: "6–10 Hours (estimate)",
     included: ["Disinfect", "Waste handling", "Wards", "Restrooms", "Common areas"],
-    formFields: ["property_size", "floors", "frequency", "description", "preferred_date", "photos", "additional_notes"],
+    formFields: [
+      "property_size",
+      "floors",
+      "frequency",
+      "description",
+      "preferred_date",
+      "photos",
+      "additional_notes",
+    ],
   },
   {
     id: "restaurant",
@@ -249,7 +387,15 @@ export const SERVICE_CATALOG: CatalogService[] = [
     longDesc: "Kitchen and dining cleaning scheduled around service hours.",
     duration: "3–6 Hours (estimate)",
     included: ["Kitchen degrease", "Dining", "Restrooms", "Floors", "Sanitize", "Trash"],
-    formFields: ["property_size", "frequency", "description", "preferred_date", "preferred_time", "photos", "additional_notes"],
+    formFields: [
+      "property_size",
+      "frequency",
+      "description",
+      "preferred_date",
+      "preferred_time",
+      "photos",
+      "additional_notes",
+    ],
   },
   {
     id: "warehouse",
@@ -258,11 +404,19 @@ export const SERVICE_CATALOG: CatalogService[] = [
     icon: "fa-warehouse",
     price: 90000,
     pricingType: "quote",
-    shortDesc: "Starting from ₦90,000. Large sites may require a physical inspection before a final quote.",
+    shortDesc:
+      "Starting from ₦90,000. Large sites may require a physical inspection before a final quote.",
     longDesc: "Floor, racking and loading-bay cleaning for warehouses.",
     duration: "8–12 Hours (estimate)",
     included: ["Floor scrub", "Dust", "Racking", "Loading bays", "Restrooms", "Waste"],
-    formFields: ["property_size", "floor_condition", "description", "preferred_date", "photos", "additional_notes"],
+    formFields: [
+      "property_size",
+      "floor_condition",
+      "description",
+      "preferred_date",
+      "photos",
+      "additional_notes",
+    ],
   },
 ];
 
@@ -275,12 +429,43 @@ export const PACKAGES = [
 export const QUOTE_SERVICES = SERVICE_CATALOG.filter((s) => s.pricingType === "quote");
 export const FIXED_SERVICES = SERVICE_CATALOG.filter((s) => s.pricingType === "fixed");
 
-export function findService(idOrName?: string | null): CatalogService {
+/** Homepage and old links may use a readable slug instead of the catalogue id. */
+const SERVICE_ALIASES: Record<string, string> = {
+  "deep-cleaning": "deep",
+  "house-cleaning": "house",
+  "move-in": "movein",
+  "move-in-cleaning": "movein",
+  "move-out": "moveout",
+  "move-out-cleaning": "moveout",
+  "sofa-cleaning": "sofa",
+  "airbnb-cleaning": "airbnb",
+  "laundry-ironing": "laundry",
+  "office-cleaning": "office",
+  "post-construction": "postcon",
+  "post-construction-cleaning": "postcon",
+  "post-renovation": "postreno",
+  "post-renovation-cleaning": "postreno",
+  "fumigation-pest-control": "fumigation",
+  "event-cleaning": "event",
+  "event-cleanup": "event",
+  "commercial-cleaning": "commercial",
+  "school-cleaning": "school",
+  "hospital-cleaning": "hospital",
+  "restaurant-cleaning": "restaurant",
+  "warehouse-cleaning": "warehouse",
+};
+
+export function resolveServiceId(idOrName?: string | null): string | null {
   const value = (idOrName ?? "").toLowerCase().trim();
-  return (
-    SERVICE_CATALOG.find((s) => s.id === value || s.name.toLowerCase() === value) ??
-    SERVICE_CATALOG[0]!
-  );
+  if (!value) return null;
+  if (SERVICE_ALIASES[value]) return SERVICE_ALIASES[value];
+  const found = SERVICE_CATALOG.find((s) => s.id === value || s.name.toLowerCase() === value);
+  return found?.id ?? null;
+}
+
+export function findService(idOrName?: string | null): CatalogService {
+  const id = resolveServiceId(idOrName);
+  return SERVICE_CATALOG.find((s) => s.id === id) ?? SERVICE_CATALOG[0]!;
 }
 
 export function isQuoteService(idOrName?: string | null): boolean {

@@ -1,8 +1,19 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Nav, Footer } from "@/components/Nav";
-import { QUOTE_SERVICES, findService, type FormFieldKey } from "@/lib/service-catalog";
-import { submitQuotationRequest } from "@/lib/quotation-data";
+import {
+  QUOTE_SERVICES,
+  findService,
+  resolveServiceId,
+  ngn,
+  type FormFieldKey,
+} from "@/lib/service-catalog";
+import {
+  attachQuotePhotos,
+  submitQuotationRequest,
+  validateQuotePhotos,
+  MAX_QUOTE_PHOTOS,
+} from "@/lib/quotation-data";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/quote")({
@@ -37,9 +48,12 @@ const FIELD_LABELS: Record<FormFieldKey, string> = {
 function QuoteFormPage() {
   const navigate = useNavigate();
   const search = useSearch({ from: "/quote" });
-  const initialService = search.service && findService(search.service).pricingType === "quote"
-    ? search.service
-    : QUOTE_SERVICES[0]?.id ?? "office";
+  const resolved = resolveServiceId(search.service);
+  const resolvedService = resolved ? findService(resolved) : null;
+  const initialService =
+    resolvedService?.pricingType === "quote"
+      ? resolvedService.id
+      : (QUOTE_SERVICES[0]?.id ?? "office");
 
   const [serviceId, setServiceId] = useState(initialService);
   const service = useMemo(() => findService(serviceId), [serviceId]);
@@ -55,6 +69,11 @@ function QuoteFormPage() {
   const [notes, setNotes] = useState("");
   const [prefDate, setPrefDate] = useState("");
   const [prefTime, setPrefTime] = useState("");
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+  const previewsRef = useRef<string[]>([]);
+  previewsRef.current = previews;
+  const [uploadLabel, setUploadLabel] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [successRef, setSuccessRef] = useState<string | null>(null);
@@ -87,8 +106,33 @@ function QuoteFormPage() {
     })();
   }, []);
 
-  const setDetail = (key: string, value: string) =>
-    setDetails((d) => ({ ...d, [key]: value }));
+  useEffect(() => {
+    return () => {
+      previewsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
+
+  const setDetail = (key: string, value: string) => setDetails((d) => ({ ...d, [key]: value }));
+
+  const replacePhotos = (incoming: File[]) => {
+    const next = incoming.slice(0, MAX_QUOTE_PHOTOS);
+    const problem = validateQuotePhotos(next);
+    if (problem) {
+      setErr(problem);
+      return;
+    }
+    setErr(null);
+    previews.forEach((url) => URL.revokeObjectURL(url));
+    setPhotos(next);
+    setPreviews(next.map((file) => URL.createObjectURL(file)));
+  };
+
+  const removePhoto = (index: number) => {
+    const url = previews[index];
+    if (url) URL.revokeObjectURL(url);
+    setPhotos((current) => current.filter((_, i) => i !== index));
+    setPreviews((current) => current.filter((_, i) => i !== index));
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,8 +151,30 @@ function QuoteFormPage() {
       setErr("Please enter your name.");
       return;
     }
+    if (!street.trim()) {
+      setErr("Please enter the service location.");
+      return;
+    }
+    if (service.formFields.includes("property_size") && !details.property_size?.trim()) {
+      setErr("Please enter the property size or a short size description.");
+      return;
+    }
+    if (service.formFields.includes("description") && !description.trim()) {
+      setErr("Please describe what needs to be cleaned.");
+      return;
+    }
+    if (service.formFields.includes("preferred_date") && !prefDate) {
+      setErr("Please choose a preferred service date.");
+      return;
+    }
+    const photoError = validateQuotePhotos(photos);
+    if (photoError) {
+      setErr(photoError);
+      return;
+    }
 
     setSaving(true);
+    setUploadLabel("");
     const fullAddress = [street, city, state].filter(Boolean).join(", ");
 
     const res = await submitQuotationRequest({
@@ -126,12 +192,26 @@ function QuoteFormPage() {
       preferredDate: prefDate || undefined,
       preferredTime: prefTime || undefined,
     });
-    setSaving(false);
-
     if (!res.ok) {
+      setSaving(false);
       setErr(res.error);
       return;
     }
+
+    if (photos.length) {
+      const uploaded = await attachQuotePhotos(res.request.id, photos, (done, total) => {
+        setUploadLabel(`Uploading photo ${done} of ${total}…`);
+      });
+      if (!uploaded.ok) {
+        setSaving(false);
+        setUploadLabel("");
+        setErr(uploaded.error);
+        return;
+      }
+    }
+
+    setSaving(false);
+    setUploadLabel("");
     setSuccessRef(res.request.reference);
   };
 
@@ -139,14 +219,20 @@ function QuoteFormPage() {
     return (
       <>
         <Nav />
-        <div className="container-x" style={{ maxWidth: 640, padding: "4rem 1.25rem", textAlign: "center" }}>
+        <div
+          className="container-x"
+          style={{ maxWidth: 640, padding: "4rem 1.25rem", textAlign: "center" }}
+        >
           <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>✅</div>
           <h1 style={{ marginBottom: "0.5rem" }}>Request submitted</h1>
           <p style={{ color: "var(--muted-foreground)", marginBottom: "1.5rem" }}>
-            Your quotation request <strong>{successRef}</strong> for <strong>{service.name}</strong> has been received.
-            Our team will review it and send you a formal quote. You can track status in your dashboard.
+            Your quotation request <strong>{successRef}</strong> for <strong>{service.name}</strong>{" "}
+            has been received. Our team will review it and send you a formal quote. You can track
+            status in your dashboard.
           </p>
-          <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
+          <div
+            style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}
+          >
             <button className="btn btn-primary" onClick={() => navigate({ to: "/customer" })}>
               Go to Dashboard
             </button>
@@ -161,7 +247,10 @@ function QuoteFormPage() {
   }
 
   const dynamicFields = service.formFields.filter(
-    (f) => !["description", "preferred_date", "preferred_time", "photos", "additional_notes"].includes(f)
+    (f) =>
+      !["description", "preferred_date", "preferred_time", "photos", "additional_notes"].includes(
+        f,
+      ),
   );
 
   return (
@@ -170,8 +259,9 @@ function QuoteFormPage() {
       <div className="container-x" style={{ maxWidth: 720, padding: "2.5rem 1.25rem 4rem" }}>
         <h1 style={{ marginBottom: "0.35rem" }}>Request a Quote</h1>
         <p style={{ color: "var(--muted-foreground)", marginBottom: "1.75rem" }}>
-          Tell us about your {service.name.toLowerCase()} needs. We'll review and send a formal quotation.
-          This is <strong>not</strong> a confirmed booking.
+          Tell us about your {service.name.toLowerCase()} needs. The card price of{" "}
+          {ngn(service.price)} is a starting price only. CleanConnect will send the final quotation
+          after reviewing this request.
         </p>
 
         <form onSubmit={submit} className="cd-form" style={{ display: "grid", gap: "1rem" }}>
@@ -194,10 +284,21 @@ function QuoteFormPage() {
           </label>
 
           {/* Contact */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: "1rem",
+            }}
+          >
             <label className="cd-field">
               <span>Full name *</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} required placeholder="Your name" />
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                placeholder="Your name"
+              />
             </label>
             <label className="cd-field">
               <span>Phone</span>
@@ -206,15 +307,31 @@ function QuoteFormPage() {
           </div>
           <label className="cd-field">
             <span>Email</span>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+            />
           </label>
 
           {/* Address */}
           <label className="cd-field">
-            <span>Street / location</span>
-            <input value={street} onChange={(e) => setStreet(e.target.value)} placeholder="Street address or landmark" />
+            <span>Street / location *</span>
+            <input
+              value={street}
+              onChange={(e) => setStreet(e.target.value)}
+              required
+              placeholder="Street address or landmark"
+            />
           </label>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: "1rem",
+            }}
+          >
             <label className="cd-field">
               <span>City</span>
               <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Abuja" />
@@ -227,13 +344,27 @@ function QuoteFormPage() {
 
           {/* Dynamic service-specific fields */}
           {dynamicFields.length > 0 && (
-            <div style={{ display: "grid", gap: "1rem", padding: "1rem", background: "var(--muted, #f1f5f9)", borderRadius: 8 }}>
+            <div
+              style={{
+                display: "grid",
+                gap: "1rem",
+                padding: "1rem",
+                background: "var(--muted, #f1f5f9)",
+                borderRadius: 8,
+              }}
+            >
               <strong style={{ fontSize: "0.9rem" }}>Details for {service.name}</strong>
               {dynamicFields.map((key) => (
                 <label key={key} className="cd-field">
-                  <span>{FIELD_LABELS[key] ?? key}</span>
+                  <span>
+                    {FIELD_LABELS[key] ?? key}
+                    {key === "property_size" ? " *" : ""}
+                  </span>
                   {key === "frequency" ? (
-                    <select value={details[key] ?? ""} onChange={(e) => setDetail(key, e.target.value)}>
+                    <select
+                      value={details[key] ?? ""}
+                      onChange={(e) => setDetail(key, e.target.value)}
+                    >
                       <option value="">Select…</option>
                       <option value="one-off">One-off</option>
                       <option value="daily">Daily</option>
@@ -242,14 +373,20 @@ function QuoteFormPage() {
                       <option value="monthly">Monthly</option>
                     </select>
                   ) : key === "event_timing" ? (
-                    <select value={details[key] ?? ""} onChange={(e) => setDetail(key, e.target.value)}>
+                    <select
+                      value={details[key] ?? ""}
+                      onChange={(e) => setDetail(key, e.target.value)}
+                    >
                       <option value="">Select…</option>
                       <option value="before">Before the event</option>
                       <option value="after">After the event</option>
                       <option value="both">Before and after</option>
                     </select>
                   ) : key === "debris_level" ? (
-                    <select value={details[key] ?? ""} onChange={(e) => setDetail(key, e.target.value)}>
+                    <select
+                      value={details[key] ?? ""}
+                      onChange={(e) => setDetail(key, e.target.value)}
+                    >
                       <option value="">Select…</option>
                       <option value="light">Light</option>
                       <option value="moderate">Moderate</option>
@@ -270,7 +407,7 @@ function QuoteFormPage() {
           {/* Description */}
           {service.formFields.includes("description") && (
             <label className="cd-field">
-              <span>{FIELD_LABELS.description}</span>
+              <span>{FIELD_LABELS.description} *</span>
               <textarea
                 rows={4}
                 value={description}
@@ -281,10 +418,16 @@ function QuoteFormPage() {
           )}
 
           {/* Preferred date / time */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: "1rem",
+            }}
+          >
             {service.formFields.includes("preferred_date") && (
               <label className="cd-field">
-                <span>{FIELD_LABELS.preferred_date}</span>
+                <span>{FIELD_LABELS.preferred_date} *</span>
                 <input type="date" value={prefDate} onChange={(e) => setPrefDate(e.target.value)} />
               </label>
             )}
@@ -296,6 +439,49 @@ function QuoteFormPage() {
             )}
           </div>
 
+          {service.formFields.includes("photos") && (
+            <div className="cd-field">
+              <span>Photos (optional, up to {MAX_QUOTE_PHOTOS}, JPG, PNG or WebP, 5MB each)</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                onChange={(e) => {
+                  replacePhotos([...photos, ...Array.from(e.target.files ?? [])]);
+                  e.currentTarget.value = "";
+                }}
+              />
+              {previews.length > 0 && (
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "0.75rem",
+                    flexWrap: "wrap",
+                    marginTop: "0.75rem",
+                  }}
+                >
+                  {previews.map((src, index) => (
+                    <div key={src} style={{ width: 96 }}>
+                      <img
+                        src={src}
+                        alt={photos[index]?.name ?? "Selected photo"}
+                        style={{ width: 96, height: 96, objectFit: "cover", borderRadius: 8 }}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        onClick={() => removePhoto(index)}
+                        style={{ marginTop: 4, width: "100%" }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {service.formFields.includes("additional_notes") && (
             <label className="cd-field">
               <span>{FIELD_LABELS.additional_notes}</span>
@@ -303,16 +489,21 @@ function QuoteFormPage() {
             </label>
           )}
 
-          {err && <p className="cd-error" style={{ color: "#dc2626" }}>{err}</p>}
+          {uploadLabel && <p style={{ color: "var(--muted-foreground)" }}>{uploadLabel}</p>}
+          {err && (
+            <p className="cd-error" style={{ color: "#dc2626" }}>
+              {err}
+            </p>
+          )}
 
           <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginTop: "0.5rem" }}>
             <button type="submit" className="btn btn-primary" disabled={saving || !authChecked}>
-              {saving ? "Submitting…" : "Submit Quotation Request"}
+              {saving ? uploadLabel || "Submitting…" : "Submit Quotation Request"}
             </button>
             <a
               className="btn btn-outline"
               href={`https://wa.me/2349078870211?text=${encodeURIComponent(
-                `Hi CleanConnect! I would like to request a quote for *${service.name}*. Please get back to me.`
+                `Hi CleanConnect! I would like to request a quote for *${service.name}*. Please get back to me.`,
               )}`}
               target="_blank"
               rel="noreferrer"
@@ -322,8 +513,8 @@ function QuoteFormPage() {
           </div>
 
           <p style={{ fontSize: "0.85rem", color: "var(--muted-foreground)" }}>
-            Submitting creates a request inside CleanConnect. You will receive a formal quotation in your dashboard.
-            WhatsApp is an alternative if you prefer to chat directly.
+            Submitting creates a request inside CleanConnect. You will receive a formal quotation in
+            your dashboard. WhatsApp is an alternative if you prefer to chat directly.
           </p>
         </form>
       </div>

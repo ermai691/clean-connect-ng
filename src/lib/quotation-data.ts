@@ -3,6 +3,7 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { findService } from "@/lib/service-catalog";
 
 export type QuotationStatus =
@@ -107,7 +108,7 @@ export async function submitQuotationRequest(input: SubmitQuoteInput) {
       address_city: input.addressCity?.trim() || null,
       address_state: input.addressState?.trim() || null,
       full_address: input.fullAddress?.trim() || null,
-      details: input.details ?? {},
+      details: (input.details ?? {}) as Json,
       description: input.description?.trim() || null,
       additional_notes: input.additionalNotes?.trim() || null,
       preferred_date: input.preferredDate || null,
@@ -132,10 +133,97 @@ export async function submitQuotationRequest(input: SubmitQuoteInput) {
   return { ok: true as const, request: data as QuotationRequest };
 }
 
+const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+export const MAX_QUOTE_PHOTOS = 5;
+
+export function validateQuotePhotos(files: File[]) {
+  if (files.length > MAX_QUOTE_PHOTOS) {
+    return `You can attach up to ${MAX_QUOTE_PHOTOS} photos.`;
+  }
+  for (const file of files) {
+    if (!PHOTO_TYPES.has(file.type)) {
+      return `${file.name} must be a JPG, PNG, or WebP image.`;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      return `${file.name} is larger than 5MB.`;
+    }
+  }
+  return null;
+}
+
+/**
+ * Uploads photos into the private bucket under the signed-in user's folder,
+ * then stores metadata on the quotation request. If any file fails, uploaded
+ * files are removed and the pending request is deleted so the customer is not
+ * told the request succeeded.
+ */
+export async function attachQuotePhotos(
+  requestId: string,
+  files: File[],
+  onProgress?: (done: number, total: number) => void,
+) {
+  const { data: auth } = await supabase.auth.getUser();
+  const uid = auth.user?.id;
+  if (!uid) return { ok: false as const, error: "You need to be signed in to upload photos." };
+
+  const invalid = validateQuotePhotos(files);
+  if (invalid) return { ok: false as const, error: invalid };
+
+  const uploaded: string[] = [];
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i]!;
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `${uid}/${requestId}/${crypto.randomUUID()}-${safeName}`;
+      const up = await supabase.storage.from("quotation-attachments").upload(path, file, {
+        contentType: file.type,
+        upsert: false,
+      });
+      if (up.error) throw new Error(up.error.message);
+      uploaded.push(path);
+
+      const row = await supabase.from("quotation_attachments").insert({
+        request_id: requestId,
+        storage_path: path,
+        file_name: file.name,
+        file_size: file.size,
+        mime_type: file.type,
+        uploaded_by: uid,
+      });
+      if (row.error) throw new Error(row.error.message);
+      onProgress?.(i + 1, files.length);
+    }
+    return { ok: true as const };
+  } catch (error) {
+    if (uploaded.length) {
+      await supabase.storage.from("quotation-attachments").remove(uploaded);
+    }
+    await supabase.from("quotation_requests").delete().eq("id", requestId);
+    const message = error instanceof Error ? error.message : "Photo upload failed.";
+    return {
+      ok: false as const,
+      error: `${message} The request was not kept, because the photos did not all upload. Please try again.`,
+    };
+  }
+}
+
+/** Short-lived link. The bucket stays private. */
+export async function signedAttachmentUrl(storagePath: string) {
+  const { data, error } = await supabase.storage
+    .from("quotation-attachments")
+    .createSignedUrl(storagePath, 60 * 10);
+  if (error || !data?.signedUrl) {
+    return { ok: false as const, error: error?.message ?? "Could not open this photo." };
+  }
+  return { ok: true as const, url: data.signedUrl };
+}
+
 export async function fetchMyQuotationRequests() {
   const { data: auth } = await supabase.auth.getUser();
   const uid = auth.user?.id;
-  if (!uid) return { ok: false as const, error: "Not signed in.", requests: [] as QuotationRequest[] };
+  if (!uid)
+    return { ok: false as const, error: "Not signed in.", requests: [] as QuotationRequest[] };
 
   const { data, error } = await supabase
     .from("quotation_requests")
@@ -143,7 +231,8 @@ export async function fetchMyQuotationRequests() {
     .eq("customer_id", uid)
     .order("created_at", { ascending: false });
 
-  if (error) return { ok: false as const, error: error.message, requests: [] as QuotationRequest[] };
+  if (error)
+    return { ok: false as const, error: error.message, requests: [] as QuotationRequest[] };
   return { ok: true as const, requests: (data ?? []) as QuotationRequest[] };
 }
 
@@ -200,15 +289,13 @@ export async function declineQuotation(requestId: string) {
 
 /** Admin helpers */
 export async function fetchAllQuotationRequests(statusFilter?: QuotationStatus) {
-  let q = supabase
-    .from("quotation_requests")
-    .select("*")
-    .order("created_at", { ascending: false });
+  let q = supabase.from("quotation_requests").select("*").order("created_at", { ascending: false });
 
   if (statusFilter) q = q.eq("status", statusFilter);
 
   const { data, error } = await q;
-  if (error) return { ok: false as const, error: error.message, requests: [] as QuotationRequest[] };
+  if (error)
+    return { ok: false as const, error: error.message, requests: [] as QuotationRequest[] };
   return { ok: true as const, requests: (data ?? []) as QuotationRequest[] };
 }
 
@@ -278,8 +365,12 @@ export async function issueQuotation(input: {
   return { ok: true as const };
 }
 
-export async function setRequestStatus(requestId: string, status: QuotationStatus, adminNotes?: string) {
-  const patch: Record<string, unknown> = { status };
+export async function setRequestStatus(
+  requestId: string,
+  status: QuotationStatus,
+  adminNotes?: string,
+) {
+  const patch: { status: QuotationStatus; admin_notes?: string } = { status };
   if (adminNotes !== undefined) patch.admin_notes = adminNotes;
   const { error } = await supabase.from("quotation_requests").update(patch).eq("id", requestId);
   return error ? { ok: false as const, error: error.message } : { ok: true as const };
