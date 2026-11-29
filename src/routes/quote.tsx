@@ -24,25 +24,65 @@ export const Route = createFileRoute("/quote")({
 });
 
 const FIELD_LABELS: Record<FormFieldKey, string> = {
-  property_type: "Property / venue type",
-  property_size: "Property size (e.g. sqm or description)",
+  property_type: "Property type",
+  property_size: "Approximate size",
+  bedrooms: "Number of bedrooms",
+  bathrooms: "Number of bathrooms",
   rooms: "Number of rooms",
+  restrooms: "Number of restrooms",
   floors: "Number of floors",
+  occupied: "Is the property occupied?",
+  kitchen_condition: "Kitchen condition",
+  bathroom_condition: "Bathroom condition",
   frequency: "Cleaning frequency",
   event_type: "Event type",
-  attendance: "Expected attendance",
+  attendance: "Expected number of guests",
   venue_size: "Venue size",
-  event_timing: "Before or after the event?",
-  construction_status: "Construction / renovation status",
-  debris_level: "Debris / dirt level",
+  event_timing: "When should cleaning happen?",
+  event_start: "Event start time",
+  event_finish: "Event finish time",
+  construction_status: "Construction status",
+  debris_level: "Dust or debris level",
+  ready_for_cleaning: "Is the property ready for cleaning?",
+  windows: "Window and glass cleaning",
+  renovation_type: "Type of renovation",
+  pest_type: "Type of pest",
+  infestation: "How severe is the infestation?",
+  children_or_pets: "Are children or pets present?",
+  business_type: "Type of business",
+  school_type: "Type of school",
+  facility_type: "Type of facility",
+  seating: "Seating capacity",
+  warehouse_size: "Warehouse size",
   floor_condition: "Floor condition",
   classrooms: "Number of classrooms",
-  facilities: "Facilities to clean",
-  description: "Describe your requirements",
+  facilities: "Other facilities to clean",
+  description: "Describe the work",
   preferred_date: "Preferred service date",
   preferred_time: "Preferred time",
-  photos: "Photos (optional)",
-  additional_notes: "Additional notes",
+  photos: "Photos",
+  additional_notes: "Anything else we should know",
+};
+
+const FIELD_OPTIONS: Partial<Record<FormFieldKey, string[]>> = {
+  property_type: ["Apartment", "Duplex", "Bungalow", "House", "Office", "Other"],
+  occupied: ["Occupied", "Vacant"],
+  kitchen_condition: ["Light", "Moderate", "Heavy grease"],
+  bathroom_condition: ["Light", "Moderate", "Heavy limescale"],
+  debris_level: ["Light", "Moderate", "Heavy"],
+  frequency: ["One-off", "Daily", "Weekly", "Twice weekly", "Monthly"],
+  event_type: ["Wedding", "Birthday", "Conference", "Corporate event", "Other"],
+  event_timing: ["Before the event", "During the event", "After the event"],
+  ready_for_cleaning: ["Yes", "Not yet"],
+  windows: ["Yes", "No", "Not sure"],
+  renovation_type: ["Painting", "Flooring", "Kitchen", "Bathroom", "Full renovation"],
+  pest_type: ["Cockroaches", "Termites", "Mosquitoes", "Rodents", "Bedbugs", "Ants", "Other"],
+  infestation: ["Light", "Moderate", "Severe"],
+  children_or_pets: ["Children", "Pets", "Both", "Neither"],
+  business_type: ["Shop", "Supermarket", "Gym", "Showroom", "Hotel", "Other"],
+  school_type: ["Nursery", "Primary", "Secondary", "Tertiary"],
+  facility_type: ["Clinic", "Hospital", "Diagnostic centre", "Laboratory"],
+  floor_condition: ["Light dust", "Moderate dirt", "Heavy staining"],
 };
 
 function QuoteFormPage() {
@@ -360,38 +400,26 @@ function QuoteFormPage() {
                     {FIELD_LABELS[key] ?? key}
                     {key === "property_size" ? " *" : ""}
                   </span>
-                  {key === "frequency" ? (
+                  {FIELD_OPTIONS[key] ? (
                     <select
                       value={details[key] ?? ""}
                       onChange={(e) => setDetail(key, e.target.value)}
                     >
                       <option value="">Select…</option>
-                      <option value="one-off">One-off</option>
-                      <option value="daily">Daily</option>
-                      <option value="weekly">Weekly</option>
-                      <option value="bi-weekly">Bi-weekly</option>
-                      <option value="monthly">Monthly</option>
+                      {FIELD_OPTIONS[key]!.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
                     </select>
-                  ) : key === "event_timing" ? (
-                    <select
+                  ) : key === "event_start" ||
+                    key === "event_finish" ||
+                    key === "preferred_time" ? (
+                    <input
+                      type="time"
                       value={details[key] ?? ""}
                       onChange={(e) => setDetail(key, e.target.value)}
-                    >
-                      <option value="">Select…</option>
-                      <option value="before">Before the event</option>
-                      <option value="after">After the event</option>
-                      <option value="both">Before and after</option>
-                    </select>
-                  ) : key === "debris_level" ? (
-                    <select
-                      value={details[key] ?? ""}
-                      onChange={(e) => setDetail(key, e.target.value)}
-                    >
-                      <option value="">Select…</option>
-                      <option value="light">Light</option>
-                      <option value="moderate">Moderate</option>
-                      <option value="heavy">Heavy</option>
-                    </select>
+                    />
                   ) : (
                     <input
                       value={details[key] ?? ""}

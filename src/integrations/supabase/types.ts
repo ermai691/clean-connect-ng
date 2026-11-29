@@ -396,6 +396,8 @@ export type Database = {
           details: Json
           full_address: string | null
           id: string
+          inspection_at: string | null
+          inspection_status: string
           preferred_date: string | null
           preferred_time: string | null
           reference: string
@@ -419,6 +421,8 @@ export type Database = {
           details?: Json
           full_address?: string | null
           id?: string
+          inspection_at?: string | null
+          inspection_status?: string
           preferred_date?: string | null
           preferred_time?: string | null
           reference?: string
@@ -442,6 +446,8 @@ export type Database = {
           details?: Json
           full_address?: string | null
           id?: string
+          inspection_at?: string | null
+          inspection_status?: string
           preferred_date?: string | null
           preferred_time?: string | null
           reference?: string
@@ -459,10 +465,13 @@ export type Database = {
           breakdown: Json
           created_at: string
           description: string | null
+          estimated_duration: string | null
           id: string
+          is_draft: boolean
           issued_at: string
           issued_by: string | null
           request_id: string
+          terms: string | null
           updated_at: string
           valid_until: string | null
         }
@@ -472,10 +481,13 @@ export type Database = {
           breakdown?: Json
           created_at?: string
           description?: string | null
+          estimated_duration?: string | null
           id?: string
+          is_draft?: boolean
           issued_at?: string
           issued_by?: string | null
           request_id: string
+          terms?: string | null
           updated_at?: string
           valid_until?: string | null
         }
@@ -485,12 +497,39 @@ export type Database = {
           breakdown?: Json
           created_at?: string
           description?: string | null
+          estimated_duration?: string | null
           id?: string
+          is_draft?: boolean
           issued_at?: string
           issued_by?: string | null
           request_id?: string
+          terms?: string | null
           updated_at?: string
           valid_until?: string | null
+        }
+        Relationships: []
+      }
+      quotation_staff_notes: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          id: string
+          request_id: string
+        }
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          request_id: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          request_id?: string
         }
         Relationships: []
       }
@@ -533,12 +572,24 @@ export type Database = {
         }
         Returns: boolean
       }
+      accept_quotation: {
+        Args: { p_request_id: string }
+        Returns: string
+      }
+      decline_quotation: {
+        Args: { p_request_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "provider" | "customer"
       quotation_status:
         | "pending_review"
         | "under_review"
+        | "info_requested"
+        | "inspection_requested"
+        | "inspection_scheduled"
+        | "quotation_preparing"
         | "quotation_sent"
         | "accepted"
         | "declined"
@@ -675,6 +726,10 @@ export const Constants = {
       quotation_status: [
         "pending_review",
         "under_review",
+        "info_requested",
+        "inspection_requested",
+        "inspection_scheduled",
+        "quotation_preparing",
         "quotation_sent",
         "accepted",
         "declined",

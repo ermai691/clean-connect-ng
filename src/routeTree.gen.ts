@@ -29,6 +29,7 @@ import { Route as CustomerBookingsRouteImport } from './routes/customer.bookings
 import { Route as CustomerMessagesRouteImport } from './routes/customer.messages'
 import { Route as CustomerPaymentsRouteImport } from './routes/customer.payments'
 import { Route as CustomerProfileRouteImport } from './routes/customer.profile'
+import { Route as CustomerQuotationsRouteImport } from './routes/customer.quotations'
 import { Route as CustomerReviewsRouteImport } from './routes/customer.reviews'
 import { Route as CustomerSettingsRouteImport } from './routes/customer.settings'
 import { Route as CustomerSupportRouteImport } from './routes/customer.support'
@@ -133,6 +134,11 @@ const CustomerProfileRoute = CustomerProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => CustomerRoute,
 } as any)
+const CustomerQuotationsRoute = CustomerQuotationsRouteImport.update({
+  id: '/quotations',
+  path: '/quotations',
+  getParentRoute: () => CustomerRoute,
+} as any)
 const CustomerReviewsRoute = CustomerReviewsRouteImport.update({
   id: '/reviews',
   path: '/reviews',
@@ -169,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/customer/messages': typeof CustomerMessagesRoute
   '/customer/payments': typeof CustomerPaymentsRoute
   '/customer/profile': typeof CustomerProfileRoute
+  '/customer/quotations': typeof CustomerQuotationsRoute
   '/customer/reviews': typeof CustomerReviewsRoute
   '/customer/settings': typeof CustomerSettingsRoute
   '/customer/support': typeof CustomerSupportRoute
@@ -193,6 +200,7 @@ export interface FileRoutesByTo {
   '/customer/messages': typeof CustomerMessagesRoute
   '/customer/payments': typeof CustomerPaymentsRoute
   '/customer/profile': typeof CustomerProfileRoute
+  '/customer/quotations': typeof CustomerQuotationsRoute
   '/customer/reviews': typeof CustomerReviewsRoute
   '/customer/settings': typeof CustomerSettingsRoute
   '/customer/support': typeof CustomerSupportRoute
@@ -219,6 +227,7 @@ export interface FileRoutesById {
   '/customer/messages': typeof CustomerMessagesRoute
   '/customer/payments': typeof CustomerPaymentsRoute
   '/customer/profile': typeof CustomerProfileRoute
+  '/customer/quotations': typeof CustomerQuotationsRoute
   '/customer/reviews': typeof CustomerReviewsRoute
   '/customer/settings': typeof CustomerSettingsRoute
   '/customer/support': typeof CustomerSupportRoute
@@ -246,6 +255,7 @@ export interface FileRouteTypes {
     | '/customer/messages'
     | '/customer/payments'
     | '/customer/profile'
+    | '/customer/quotations'
     | '/customer/reviews'
     | '/customer/settings'
     | '/customer/support'
@@ -270,6 +280,7 @@ export interface FileRouteTypes {
     | '/customer/messages'
     | '/customer/payments'
     | '/customer/profile'
+    | '/customer/quotations'
     | '/customer/reviews'
     | '/customer/settings'
     | '/customer/support'
@@ -295,6 +306,7 @@ export interface FileRouteTypes {
     | '/customer/messages'
     | '/customer/payments'
     | '/customer/profile'
+    | '/customer/quotations'
     | '/customer/reviews'
     | '/customer/settings'
     | '/customer/support'
@@ -459,6 +471,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CustomerProfileRouteImport
       parentRoute: typeof CustomerRoute
     }
+    '/customer/quotations': {
+      id: '/customer/quotations'
+      path: '/quotations'
+      fullPath: '/customer/quotations'
+      preLoaderRoute: typeof CustomerQuotationsRouteImport
+      parentRoute: typeof CustomerRoute
+    }
     '/customer/reviews': {
       id: '/customer/reviews'
       path: '/reviews'
@@ -490,6 +509,7 @@ interface CustomerRouteChildren {
   CustomerMessagesRoute: typeof CustomerMessagesRoute
   CustomerPaymentsRoute: typeof CustomerPaymentsRoute
   CustomerProfileRoute: typeof CustomerProfileRoute
+  CustomerQuotationsRoute: typeof CustomerQuotationsRoute
   CustomerReviewsRoute: typeof CustomerReviewsRoute
   CustomerSettingsRoute: typeof CustomerSettingsRoute
   CustomerSupportRoute: typeof CustomerSupportRoute
@@ -503,6 +523,7 @@ const CustomerRouteChildren: CustomerRouteChildren = {
   CustomerMessagesRoute: CustomerMessagesRoute,
   CustomerPaymentsRoute: CustomerPaymentsRoute,
   CustomerProfileRoute: CustomerProfileRoute,
+  CustomerQuotationsRoute: CustomerQuotationsRoute,
   CustomerReviewsRoute: CustomerReviewsRoute,
   CustomerSettingsRoute: CustomerSettingsRoute,
   CustomerSupportRoute: CustomerSupportRoute,

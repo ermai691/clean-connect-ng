@@ -1,0 +1,151 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import {
+  QUOTE_STATUS_LABEL,
+  acceptQuotation,
+  declineQuotation,
+  fetchMyQuotationRequests,
+  fetchQuotationForRequest,
+  type Quotation,
+  type QuotationRequest,
+} from "@/lib/quotation-data";
+import { ngn } from "@/lib/service-catalog";
+
+export const Route = createFileRoute("/customer/quotations")({
+  component: CustomerQuotations,
+});
+
+function CustomerQuotations() {
+  const [requests, setRequests] = useState<QuotationRequest[]>([]);
+  const [quotes, setQuotes] = useState<Record<string, Quotation | null>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [bookingId, setBookingId] = useState<string | null>(null);
+
+  const load = async () => {
+    const res = await fetchMyQuotationRequests();
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setRequests(res.requests);
+    const pairs = await Promise.all(
+      res.requests.map(async (request) => {
+        const quote = await fetchQuotationForRequest(request.id);
+        return [request.id, quote.ok ? quote.quotation : null] as const;
+      }),
+    );
+    setQuotes(Object.fromEntries(pairs));
+  };
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  return (
+    <section>
+      <h1>My Quotations</h1>
+      <p>
+        These are your CleanConnect quotation requests. The price is final only after CleanConnect
+        sends a quotation.
+      </p>
+      {error && <p style={{ color: "#dc2626" }}>{error}</p>}
+      {bookingId && (
+        <p>
+          Booking created. Payment is still pending.{" "}
+          <Link to="/customer/payments">Go to payments</Link>
+        </p>
+      )}
+      {requests.length === 0 && <p>You have not requested a quotation yet.</p>}
+      {requests.map((request) => {
+        const quote = quotes[request.id];
+        const expired = Boolean(
+          quote?.valid_until && quote.valid_until < new Date().toISOString().slice(0, 10),
+        );
+        return (
+          <article
+            key={request.id}
+            className="pd-card"
+            style={{ marginBottom: "1rem", padding: "1rem" }}
+          >
+            <h2>
+              {request.reference} · {request.service_name}
+            </h2>
+            <p>Status: {QUOTE_STATUS_LABEL[request.status] ?? request.status}</p>
+            <p>Submitted: {new Date(request.created_at).toLocaleString()}</p>
+            {request.inspection_status !== "not_required" && (
+              <p>
+                Inspection: {request.inspection_status}
+                {request.inspection_at
+                  ? ` · ${new Date(request.inspection_at).toLocaleString()}`
+                  : ""}
+              </p>
+            )}
+            {quote && !quote.is_draft && (
+              <div>
+                <p>Quoted total: {ngn(quote.amount)}</p>
+                {quote.estimated_duration && <p>Estimated time: {quote.estimated_duration}</p>}
+                {quote.valid_until && (
+                  <p>
+                    Valid until: {quote.valid_until}
+                    {expired ? " (expired)" : ""}
+                  </p>
+                )}
+                {quote.description && <p>{quote.description}</p>}
+                {quote.terms && <p>{quote.terms}</p>}
+                <ul>
+                  {(quote.breakdown ?? []).map((line) => (
+                    <li key={line.label}>
+                      {line.label}: {ngn(line.amount)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {request.status === "quotation_sent" && quote && !expired && (
+              <div style={{ display: "flex", gap: "0.5rem" }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={busy === request.id}
+                  onClick={async () => {
+                    setBusy(request.id);
+                    const res = await acceptQuotation(request.id);
+                    setBusy(null);
+                    if (!res.ok) setError(res.error);
+                    else {
+                      setBookingId(res.bookingId);
+                      await load();
+                    }
+                  }}
+                >
+                  Accept and continue to payment
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  disabled={busy === request.id}
+                  onClick={async () => {
+                    setBusy(request.id);
+                    const res = await declineQuotation(request.id);
+                    setBusy(null);
+                    if (!res.ok) setError(res.error);
+                    else await load();
+                  }}
+                >
+                  Decline
+                </button>
+              </div>
+            )}
+            {request.status === "converted" && (
+              <p>
+                This quotation has been turned into a booking. Payment is not confirmed until it
+                shows as successful.
+              </p>
+            )}
+          </article>
+        );
+      })}
+    </section>
+  );
+}

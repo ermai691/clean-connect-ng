@@ -8,15 +8,34 @@ export type PricingType = "fixed" | "quote";
 export type FormFieldKey =
   | "property_type"
   | "property_size"
+  | "bedrooms"
+  | "bathrooms"
   | "rooms"
+  | "restrooms"
   | "floors"
+  | "occupied"
+  | "kitchen_condition"
+  | "bathroom_condition"
   | "frequency"
   | "event_type"
   | "attendance"
   | "venue_size"
   | "event_timing"
+  | "event_start"
+  | "event_finish"
   | "construction_status"
   | "debris_level"
+  | "ready_for_cleaning"
+  | "windows"
+  | "renovation_type"
+  | "pest_type"
+  | "infestation"
+  | "children_or_pets"
+  | "business_type"
+  | "school_type"
+  | "facility_type"
+  | "seating"
+  | "warehouse_size"
   | "floor_condition"
   | "classrooms"
   | "facilities"
@@ -86,8 +105,12 @@ export const SERVICE_CATALOG: CatalogService[] = [
     ],
     formFields: [
       "property_type",
-      "rooms",
+      "bedrooms",
+      "bathrooms",
       "property_size",
+      "occupied",
+      "kitchen_condition",
+      "bathroom_condition",
       "debris_level",
       "description",
       "preferred_date",
@@ -192,11 +215,11 @@ export const SERVICE_CATALOG: CatalogService[] = [
     formFields: [
       "property_size",
       "rooms",
+      "restrooms",
       "floors",
       "frequency",
       "description",
       "preferred_date",
-      "preferred_time",
       "photos",
       "additional_notes",
     ],
@@ -224,9 +247,10 @@ export const SERVICE_CATALOG: CatalogService[] = [
     formFields: [
       "property_type",
       "property_size",
-      "rooms",
-      "construction_status",
+      "floors",
       "debris_level",
+      "windows",
+      "ready_for_cleaning",
       "description",
       "preferred_date",
       "photos",
@@ -253,10 +277,9 @@ export const SERVICE_CATALOG: CatalogService[] = [
       "Final sanitize",
     ],
     formFields: [
-      "property_type",
+      "renovation_type",
       "property_size",
       "rooms",
-      "construction_status",
       "debris_level",
       "description",
       "preferred_date",
@@ -278,10 +301,13 @@ export const SERVICE_CATALOG: CatalogService[] = [
     duration: "2–4 Hours (estimate)",
     included: ["Inspection", "Treatment", "Follow-up plan"],
     formFields: [
+      "pest_type",
       "property_type",
       "property_size",
-      "description",
+      "infestation",
+      "children_or_pets",
       "preferred_date",
+      "description",
       "photos",
       "additional_notes",
     ],
@@ -301,10 +327,11 @@ export const SERVICE_CATALOG: CatalogService[] = [
       "event_type",
       "attendance",
       "venue_size",
+      "preferred_date",
+      "event_start",
+      "event_finish",
       "event_timing",
       "description",
-      "preferred_date",
-      "preferred_time",
       "photos",
       "additional_notes",
     ],
@@ -321,9 +348,10 @@ export const SERVICE_CATALOG: CatalogService[] = [
     duration: "4–8 Hours (estimate)",
     included: ["Floors", "Restrooms", "Windows", "Common areas", "Sanitize", "Trash"],
     formFields: [
-      "property_type",
+      "business_type",
       "property_size",
       "floors",
+      "restrooms",
       "frequency",
       "description",
       "preferred_date",
@@ -343,9 +371,10 @@ export const SERVICE_CATALOG: CatalogService[] = [
     duration: "5–8 Hours (estimate)",
     included: ["Classrooms", "Restrooms", "Cafeteria", "Playground", "Sanitize", "Waste"],
     formFields: [
+      "school_type",
       "classrooms",
       "floors",
-      "facilities",
+      "restrooms",
       "frequency",
       "description",
       "preferred_date",
@@ -367,6 +396,7 @@ export const SERVICE_CATALOG: CatalogService[] = [
     duration: "6–10 Hours (estimate)",
     included: ["Disinfect", "Waste handling", "Wards", "Restrooms", "Common areas"],
     formFields: [
+      "facility_type",
       "property_size",
       "floors",
       "frequency",
@@ -389,6 +419,8 @@ export const SERVICE_CATALOG: CatalogService[] = [
     included: ["Kitchen degrease", "Dining", "Restrooms", "Floors", "Sanitize", "Trash"],
     formFields: [
       "property_size",
+      "seating",
+      "restrooms",
       "frequency",
       "description",
       "preferred_date",
@@ -410,7 +442,8 @@ export const SERVICE_CATALOG: CatalogService[] = [
     duration: "8–12 Hours (estimate)",
     included: ["Floor scrub", "Dust", "Racking", "Loading bays", "Restrooms", "Waste"],
     formFields: [
-      "property_size",
+      "warehouse_size",
+      "floors",
       "floor_condition",
       "description",
       "preferred_date",
