@@ -2,64 +2,68 @@ const FEATURES = [
   {
     icon: "fa-calculator",
     title: "AI Cost Estimator",
-    body: "A guided price estimate before you book.",
+    body: "Answer a few questions and get an instant fair-price estimate.",
   },
   {
     icon: "fa-wand-magic-sparkles",
     title: "Smart Recommendations",
-    body: "Service suggestions based on your home and past bookings.",
+    body: "The right package for your home — matched automatically.",
   },
   {
-    icon: "fa-images",
+    icon: "fa-camera",
     title: "Before & After Photos",
-    body: "See the result of a completed clean in your booking.",
+    body: "Every job comes with visual proof of quality.",
   },
-  { icon: "fa-leaf", title: "Eco-Friendly Option", body: "Choose gentler products when you book." },
   {
-    icon: "fa-person-dress",
+    icon: "fa-leaf",
+    title: "Eco-Friendly Option",
+    body: "Choose green cleaning products safe for kids and pets.",
+  },
+  {
+    icon: "fa-location-dot",
     title: "Female Professional Option",
-    body: "Request a female professional for your visit.",
+    body: "Request a female professional when one is available.",
   },
   {
     icon: "fa-bolt",
     title: "Same-Day Emergency",
-    body: "Request a cleaner for later the same day.",
+    body: "Express bookings for last-minute needs.",
   },
   {
     icon: "fa-rotate",
     title: "Subscription Plans",
-    body: "Set a repeating clean and keep the same schedule.",
+    body: "Weekly, bi-weekly or monthly cleaning on a set schedule.",
   },
   {
     icon: "fa-gift",
     title: "Loyalty Rewards",
-    body: "Earn points you can use on a future booking.",
+    body: "Earn points on every booking and redeem them for discounts.",
   },
   {
     icon: "fa-user-group",
     title: "Refer & Earn",
-    body: "Share CleanConnect and receive a reward when a friend books.",
+    body: "Invite friends and receive wallet credit when they book.",
   },
   {
-    icon: "fa-location-dot",
+    icon: "fa-route",
     title: "Live ETA & Tracking",
-    body: "See when your professional is on the way.",
+    body: "Watch your assigned professional on the way, in real time.",
   },
   {
-    icon: "fa-file-pdf",
+    icon: "fa-file-lines",
     title: "Instant PDF Invoices",
-    body: "Download a receipt as soon as a job is paid.",
+    body: "Download receipts and invoices in one tap.",
   },
   {
     icon: "fa-qrcode",
     title: "QR Booking Verification",
-    body: "Confirm the assigned professional with a booking code.",
+    body: "Scan on arrival for a secure, verified check-in.",
   },
 ];
 
 export function WhyCleanConnectSection() {
   return (
-    <section id="about">
+    <section id="about" className="home-band">
       <div className="container-x">
         <h2 className="section-title">Why CleanConnect?</h2>
         <p className="section-sub">

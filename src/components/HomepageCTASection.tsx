@@ -3,12 +3,15 @@ export function HomepageCTASection({ onBook }: { onBook: () => void }) {
     <section className="home-cta-wrap">
       <div className="container-x">
         <div className="home-cta">
-          <h2>Ready for a Sparkling Space?</h2>
-          <p>
-            Let CleanConnect take care of your cleaning and laundry needs. Book your service today.
-          </p>
+          <div>
+            <h2>Ready for a Sparkling Space?</h2>
+            <p>
+              Let CleanConnect take care of your cleaning and laundry needs. Book your service
+              today.
+            </p>
+          </div>
           <button type="button" className="btn btn-accent" onClick={onBook}>
-            <i className="fas fa-calendar-check" /> Book Now
+            <i className="fas fa-pen" /> Book Now
           </button>
         </div>
       </div>

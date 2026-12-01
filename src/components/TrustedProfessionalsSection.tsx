@@ -1,21 +1,21 @@
 const SAMPLES = [
-  { initial: "A", name: "Adaeze", role: "Home cleaning" },
-  { initial: "C", name: "Chinedu", role: "Laundry" },
-  { initial: "I", name: "Ifeoma", role: "Office cleaning" },
-  { initial: "T", name: "Tunde", role: "Deep cleaning" },
+  { initial: "A", name: "Adaeze", role: "Home cleaning · Wuse" },
+  { initial: "C", name: "Chinedu", role: "Deep cleaning · Maitama" },
+  { initial: "I", name: "Ifeoma", role: "Laundry · Garki" },
+  { initial: "T", name: "Tunde", role: "Office cleaning · Jabi" },
 ];
 
 export function TrustedProfessionalsSection() {
   return (
-    <section id="providers" className="home-band home-band-soft">
+    <section id="providers" className="home-band">
       <div className="container-x">
         <h2 className="section-title">Meet Our Trusted Professionals</h2>
         <p className="section-sub">
           Every CleanConnect professional goes through our verification and onboarding process.
         </p>
         <p className="home-note">
-          Sample cards only. CleanConnect assigns your professional after you book. You cannot
-          choose, call, or message a person from this page.
+          Sample cards only. CleanConnect assigns your professional after you book. There is no
+          profile to open, and you cannot contact a person from this page.
         </p>
         <div className="home-pros">
           {SAMPLES.map((person) => (
