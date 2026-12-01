@@ -347,6 +347,192 @@ export type Database = {
         }
         Relationships: []
       }
+      quotation_attachments: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          request_id: string
+          storage_path: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          request_id: string
+          storage_path: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          request_id?: string
+          storage_path?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
+      quotation_requests: {
+        Row: {
+          additional_notes: string | null
+          address_city: string | null
+          address_state: string | null
+          address_street: string | null
+          admin_notes: string | null
+          created_at: string
+          customer_email: string | null
+          customer_id: string
+          customer_name: string
+          customer_phone: string | null
+          description: string | null
+          details: Json
+          full_address: string | null
+          id: string
+          inspection_at: string | null
+          inspection_status: string
+          preferred_date: string | null
+          preferred_time: string | null
+          reference: string
+          service_id: string
+          service_name: string
+          status: Database["public"]["Enums"]["quotation_status"]
+          updated_at: string
+        }
+        Insert: {
+          additional_notes?: string | null
+          address_city?: string | null
+          address_state?: string | null
+          address_street?: string | null
+          admin_notes?: string | null
+          created_at?: string
+          customer_email?: string | null
+          customer_id: string
+          customer_name?: string
+          customer_phone?: string | null
+          description?: string | null
+          details?: Json
+          full_address?: string | null
+          id?: string
+          inspection_at?: string | null
+          inspection_status?: string
+          preferred_date?: string | null
+          preferred_time?: string | null
+          reference?: string
+          service_id: string
+          service_name: string
+          status?: Database["public"]["Enums"]["quotation_status"]
+          updated_at?: string
+        }
+        Update: {
+          additional_notes?: string | null
+          address_city?: string | null
+          address_state?: string | null
+          address_street?: string | null
+          admin_notes?: string | null
+          created_at?: string
+          customer_email?: string | null
+          customer_id?: string
+          customer_name?: string
+          customer_phone?: string | null
+          description?: string | null
+          details?: Json
+          full_address?: string | null
+          id?: string
+          inspection_at?: string | null
+          inspection_status?: string
+          preferred_date?: string | null
+          preferred_time?: string | null
+          reference?: string
+          service_id?: string
+          service_name?: string
+          status?: Database["public"]["Enums"]["quotation_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      quotations: {
+        Row: {
+          amount: number
+          booking_id: string | null
+          breakdown: Json
+          created_at: string
+          description: string | null
+          estimated_duration: string | null
+          id: string
+          is_draft: boolean
+          issued_at: string
+          issued_by: string | null
+          request_id: string
+          terms: string | null
+          updated_at: string
+          valid_until: string | null
+        }
+        Insert: {
+          amount: number
+          booking_id?: string | null
+          breakdown?: Json
+          created_at?: string
+          description?: string | null
+          estimated_duration?: string | null
+          id?: string
+          is_draft?: boolean
+          issued_at?: string
+          issued_by?: string | null
+          request_id: string
+          terms?: string | null
+          updated_at?: string
+          valid_until?: string | null
+        }
+        Update: {
+          amount?: number
+          booking_id?: string | null
+          breakdown?: Json
+          created_at?: string
+          description?: string | null
+          estimated_duration?: string | null
+          id?: string
+          is_draft?: boolean
+          issued_at?: string
+          issued_by?: string | null
+          request_id?: string
+          terms?: string | null
+          updated_at?: string
+          valid_until?: string | null
+        }
+        Relationships: []
+      }
+      quotation_staff_notes: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          id: string
+          request_id: string
+        }
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          request_id: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          request_id?: string
+        }
+        Relationships: []
+      }
       wallet_transactions: {
         Row: {
           amount: number
@@ -386,9 +572,29 @@ export type Database = {
         }
         Returns: boolean
       }
+      accept_quotation: {
+        Args: { p_request_id: string }
+        Returns: string
+      }
+      decline_quotation: {
+        Args: { p_request_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "provider" | "customer"
+      quotation_status:
+        | "pending_review"
+        | "under_review"
+        | "info_requested"
+        | "inspection_requested"
+        | "inspection_scheduled"
+        | "quotation_preparing"
+        | "quotation_sent"
+        | "accepted"
+        | "declined"
+        | "expired"
+        | "converted"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -517,6 +723,19 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "provider", "customer"],
+      quotation_status: [
+        "pending_review",
+        "under_review",
+        "info_requested",
+        "inspection_requested",
+        "inspection_scheduled",
+        "quotation_preparing",
+        "quotation_sent",
+        "accepted",
+        "declined",
+        "expired",
+        "converted",
+      ],
     },
   },
 } as const

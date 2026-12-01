@@ -7,6 +7,7 @@ import { useCustomerData, customerStats, markNotificationsRead } from "@/lib/cus
 const NAV = [
   { to: "/customer", icon: "fa-gauge-high", label: "Dashboard", exact: true },
   { to: "/customer/bookings", icon: "fa-calendar-check", label: "My Bookings" },
+  { to: "/customer/quotations", icon: "fa-file-invoice", label: "My Quotations" },
   { to: "/customer/book", icon: "fa-circle-plus", label: "Book a Service" },
   { to: "/customer/messages", icon: "fa-comment-dots", label: "Messages", badge: "messages" },
   { to: "/customer/payments", icon: "fa-credit-card", label: "Payments" },
@@ -146,10 +147,13 @@ export function CustomerShell() {
     );
   }
 
-  const isActive = (to: string, exact?: boolean) => (exact ? pathname === to : pathname.startsWith(to));
+  const isActive = (to: string, exact?: boolean) =>
+    exact ? pathname === to : pathname.startsWith(to);
 
   return (
-    <div className={`pd-shell${collapsed ? " is-collapsed" : ""}${mobileOpen ? " is-mobile-open" : ""}`}>
+    <div
+      className={`pd-shell${collapsed ? " is-collapsed" : ""}${mobileOpen ? " is-mobile-open" : ""}`}
+    >
       <aside className="pd-sidebar" aria-label="Customer navigation" id="customer-nav">
         <div className="pd-brand">
           <Link to="/" className="pd-brand-link" aria-label="CleanConnect home">
@@ -180,7 +184,9 @@ export function CustomerShell() {
               key={item.to}
               to={item.to}
               className={`pd-nav-item${isActive(item.to, "exact" in item ? item.exact : false) ? " active" : ""}`}
-              aria-current={isActive(item.to, "exact" in item ? item.exact : false) ? "page" : undefined}
+              aria-current={
+                isActive(item.to, "exact" in item ? item.exact : false) ? "page" : undefined
+              }
               title={item.label}
             >
               <i className={`fas ${item.icon}`} aria-hidden="true" />
@@ -206,7 +212,12 @@ export function CustomerShell() {
       </aside>
 
       {mobileOpen && (
-        <button type="button" className="pd-overlay" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />
+        <button
+          type="button"
+          className="pd-overlay"
+          aria-label="Close navigation"
+          onClick={() => setMobileOpen(false)}
+        />
       )}
 
       <div className="pd-main">
@@ -234,7 +245,11 @@ export function CustomerShell() {
             }}
           >
             <i className="fas fa-magnifying-glass" aria-hidden="true" />
-            <input type="search" placeholder="Search for services, bookings..." aria-label="Search your dashboard" />
+            <input
+              type="search"
+              placeholder="Search for services, bookings..."
+              aria-label="Search your dashboard"
+            />
           </form>
 
           <div className="pd-top-right">
@@ -246,7 +261,8 @@ export function CustomerShell() {
                 aria-expanded={bellOpen}
                 onClick={() => {
                   setBellOpen((v) => !v);
-                  if (!bellOpen && stats.unreadNotifications) void markNotificationsRead().then(reload);
+                  if (!bellOpen && stats.unreadNotifications)
+                    void markNotificationsRead().then(reload);
                 }}
               >
                 <i className="fas fa-bell" />
@@ -289,7 +305,11 @@ export function CustomerShell() {
                 aria-haspopup="menu"
               >
                 <span className="pd-avatar" aria-hidden="true">
-                  {data.profile?.avatar_url ? <img src={data.profile.avatar_url} alt="" /> : <i className="fas fa-user" />}
+                  {data.profile?.avatar_url ? (
+                    <img src={data.profile.avatar_url} alt="" />
+                  ) : (
+                    <i className="fas fa-user" />
+                  )}
                 </span>
                 <span className="pd-profile-text">
                   <strong>Hello, {name}</strong>
@@ -308,7 +328,12 @@ export function CustomerShell() {
                   <Link to="/customer/support" className="pd-menu-item" role="menuitem">
                     <i className="fas fa-headset" /> Help &amp; Support
                   </Link>
-                  <button type="button" className="pd-menu-item" role="menuitem" onClick={() => void onLogout()}>
+                  <button
+                    type="button"
+                    className="pd-menu-item"
+                    role="menuitem"
+                    onClick={() => void onLogout()}
+                  >
                     <i className="fas fa-arrow-right-from-bracket" /> Logout
                   </button>
                 </div>
