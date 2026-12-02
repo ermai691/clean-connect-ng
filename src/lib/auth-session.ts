@@ -1,6 +1,8 @@
 /**
  * Shared helpers to establish a Supabase session from email links
  * (signup confirmation, password recovery, magic links).
+ * Only one caller may exchange a code. A second exchange makes a valid
+ * recovery link look expired.
  */
 
 import { supabase } from "@/integrations/supabase/client";
@@ -12,26 +14,28 @@ export type AuthLinkResult = {
   error: string | null;
 };
 
+let inFlight: Promise<AuthLinkResult> | null = null;
+
 function readHashParams() {
   if (typeof window === "undefined") return new URLSearchParams();
   return new URLSearchParams(window.location.hash.replace(/^#/, ""));
 }
 
-/**
- * Reads tokens from the current URL (hash or ?code=) and establishes a session.
- * Cleans the URL afterwards. Safe to call on any page.
- */
-export async function consumeAuthLink(): Promise<AuthLinkResult> {
+async function consumeAuthLinkOnce(): Promise<AuthLinkResult> {
   if (typeof window === "undefined") return { session: false, type: null, error: null };
 
   const url = new URL(window.location.href);
   const hashParams = readHashParams();
-  const hashType = hashParams.get("type");
+  const linkType = hashParams.get("type") || url.searchParams.get("type");
   const hashError = hashParams.get("error_description") || hashParams.get("error");
 
   if (hashError && !hashParams.get("access_token")) {
     window.history.replaceState({}, document.title, url.pathname + url.search);
-    return { session: false, type: hashType, error: decodeURIComponent(hashError.replace(/\+/g, " ")) };
+    return {
+      session: false,
+      type: linkType,
+      error: decodeURIComponent(hashError.replace(/\+/g, " ")),
+    };
   }
 
   const code = url.searchParams.get("code");
@@ -40,8 +44,14 @@ export async function consumeAuthLink(): Promise<AuthLinkResult> {
     url.searchParams.delete("code");
     url.searchParams.delete("type");
     window.history.replaceState({}, document.title, url.pathname + url.search);
-    if (!error && data.session) return { session: true, type: hashType, error: null };
-    return { session: false, type: hashType, error: error?.message ?? "Could not complete the email link." };
+    if (!error && data.session) return { session: true, type: linkType, error: null };
+    const { data: existing } = await supabase.auth.getSession();
+    if (existing.session) return { session: true, type: linkType, error: null };
+    return {
+      session: false,
+      type: linkType,
+      error: error?.message ?? "Could not complete the email link.",
+    };
   }
 
   const accessToken = hashParams.get("access_token");
@@ -52,12 +62,29 @@ export async function consumeAuthLink(): Promise<AuthLinkResult> {
       refresh_token: refreshToken,
     });
     window.history.replaceState({}, document.title, url.pathname + url.search);
-    if (!error && data.session) return { session: true, type: hashType, error: null };
-    return { session: false, type: hashType, error: error?.message ?? "This email link is invalid or expired." };
+    if (!error && data.session) return { session: true, type: linkType, error: null };
+    return {
+      session: false,
+      type: linkType,
+      error: error?.message ?? "This email link is invalid or expired.",
+    };
   }
 
   const { data } = await supabase.auth.getSession();
-  return { session: !!data.session, type: null, error: null };
+  return { session: !!data.session, type: linkType, error: null };
+}
+
+/**
+ * Reads tokens from the current URL (hash or ?code=) and establishes a session.
+ * Cleans the URL afterwards. Safe to call on any page.
+ */
+export function consumeAuthLink(): Promise<AuthLinkResult> {
+  if (!inFlight) {
+    inFlight = consumeAuthLinkOnce().finally(() => {
+      inFlight = null;
+    });
+  }
+  return inFlight;
 }
 
 /** True when a Supabase session exists after processing any tokens in the URL. */

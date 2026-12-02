@@ -51,6 +51,9 @@ function createSupabaseClient() {
       storage: typeof window !== 'undefined' ? localStorage : undefined,
       persistSession: true,
       autoRefreshToken: true,
+      // Email links are handled once by consumeAuthLink. Leaving this on
+      // exchanges the same code twice and the recovery page then looks unused.
+      detectSessionInUrl: false,
     }
   });
 }

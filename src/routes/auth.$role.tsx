@@ -60,9 +60,14 @@ function AuthPage() {
 
   useEffect(() => {
     const linkError = sessionStorage.getItem("cc_auth_link_error");
+    const providerNotice = sessionStorage.getItem("cc_provider_notice");
     if (linkError) {
       sessionStorage.removeItem("cc_auth_link_error");
       setError(linkError);
+    }
+    if (providerNotice) {
+      sessionStorage.removeItem("cc_provider_notice");
+      setNotice(providerNotice);
     }
   }, []);
 
@@ -139,6 +144,12 @@ function AuthPage() {
           {copy.title}
         </h1>
         <p className="sub">{copy.sub}</p>
+        {role === "provider" && (
+          <p className="sub">
+            New providers do not get dashboard access immediately.{" "}
+            <Link to="/become-provider">Apply and wait for approval.</Link>
+          </p>
+        )}
 
         {copy.canSignUp && (
           <div className="auth-tabs" role="tablist">
@@ -174,7 +185,13 @@ function AuthPage() {
             <>
               <div className="field">
                 <label htmlFor="cc-name">Full Name</label>
-                <input id="cc-name" value={name} required onChange={(e) => setName(e.target.value)} placeholder="Ada Okoye" />
+                <input
+                  id="cc-name"
+                  value={name}
+                  required
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Ada Okoye"
+                />
               </div>
               <div className="field">
                 <label htmlFor="cc-phone">Phone number</label>
