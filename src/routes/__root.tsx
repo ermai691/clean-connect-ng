@@ -20,7 +20,9 @@ function NotFoundComponent() {
       <div className="auth-card" style={{ textAlign: "center" }}>
         <h1>404</h1>
         <p className="sub">The page you're looking for doesn't exist.</p>
-        <Link to="/" className="btn btn-primary">Go home</Link>
+        <Link to="/" className="btn btn-primary">
+          Go home
+        </Link>
       </div>
     </div>
   );
@@ -111,11 +113,16 @@ function RootShell({ children }: { children: ReactNode }) {
 function AuthLinkBridge() {
   const navigate = useNavigate();
   useEffect(() => {
+    const path = window.location.pathname;
+    // The reset page is the only consumer of a recovery link that already
+    // landed on /reset-password. Consuming it here as well invalidates the code.
+    if (path.startsWith("/reset-password")) return;
+
     const hash = window.location.hash.replace(/^#/, "");
     const hashParams = new URLSearchParams(hash);
-    const type = hashParams.get("type");
-    const path = window.location.pathname;
-    const hasLink = hash.includes("access_token") || window.location.search.includes("code=") || hash.includes("error");
+    const type = hashParams.get("type") || new URLSearchParams(window.location.search).get("type");
+    const hadCode = window.location.search.includes("code=");
+    const hasLink = hash.includes("access_token") || hadCode || hash.includes("error");
     if (!hasLink) return;
 
     void consumeAuthLink().then((result) => {
@@ -126,11 +133,17 @@ function AuthLinkBridge() {
         }
         return;
       }
-      if (type === "recovery" && !path.startsWith("/reset-password")) {
+      const recoveryLink =
+        type === "recovery" || (type == null && (hash.includes("access_token") || hadCode));
+      if (result.session && recoveryLink && !path.startsWith("/reset-password")) {
         navigate({ to: "/reset-password", search: { role: "customer" }, replace: true });
         return;
       }
-      if (result.session && (type === "signup" || type === "email" || type === "magiclink") && path === "/") {
+      if (
+        result.session &&
+        (type === "signup" || type === "email" || type === "magiclink") &&
+        path === "/"
+      ) {
         navigate({ to: "/auth/$role", params: { role: "customer" }, replace: true });
       }
     });

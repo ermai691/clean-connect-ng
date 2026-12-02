@@ -285,6 +285,48 @@ export type Database = {
         }
         Relationships: []
       }
+      provider_applications: {
+        Row: {
+          created_at: string
+          details: Json
+          document_paths: Json
+          email: string
+          full_name: string
+          id: string
+          phone: string | null
+          review_note: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          details?: Json
+          document_paths?: Json
+          email: string
+          full_name: string
+          id?: string
+          phone?: string | null
+          review_note?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          details?: Json
+          document_paths?: Json
+          email?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+          review_note?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       reviews: {
         Row: {
           booking_id: string

@@ -1837,6 +1837,7 @@ footer a:hover,
 .ad-btn:hover{transform:translateY(-1px);filter:brightness(1.05)}
 .ad-btn.ok{background:#22C55E}
 .ad-btn.bad{background:#EF4444}
+.ad-btn.info{background:#2563EB}
 .ad-requests{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .ad-requests li{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--border)}
 .ad-requests li:last-child{border-bottom:0;padding-bottom:0}

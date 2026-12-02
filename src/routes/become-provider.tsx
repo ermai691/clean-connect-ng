@@ -1,8 +1,7 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Nav, Footer } from "@/components/Nav";
-import { signUp, setUser } from "@/lib/auth";
-import { submitProviderApplication } from "@/lib/platform-data";
+import { registerProviderApplication } from "@/lib/registration.functions";
 
 export const Route = createFileRoute("/become-provider")({
   head: () => ({
@@ -112,12 +111,12 @@ const STORAGE_KEY = "cc_provider_draft";
 /* ---------- Component ---------- */
 
 function ProviderRegistration() {
-  const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<FormState>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [submitted, setSubmitted] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState("");
 
@@ -195,30 +194,59 @@ function ProviderRegistration() {
   };
   const back = () => setStep((s) => Math.max(0, s - 1));
 
-  const submit = () => {
+  const submit = async () => {
     if (!validateStep(4)) return;
     setSubmitting(true);
     setSubmitError("");
-    setTimeout(() => {
-      // Register the provider account and sign them straight into their dashboard.
-      const res = signUp({ name: form.fullName, email: form.email, password: form.password, role: "provider" });
-      setSubmitting(false);
-      if (!res.ok) {
-        setSubmitError(res.error);
+    try {
+      const result = await registerProviderApplication({
+        data: {
+          fullName: form.fullName,
+          email: form.email,
+          phone: form.phone,
+          password: form.password,
+          city: form.city,
+          state: form.state,
+          services: form.services,
+          documents: {
+            passport: form.passport,
+            nin: form.nin,
+            license: form.license,
+            selfie: form.selfie,
+          },
+          details: {
+            dob: form.dob,
+            gender: form.gender,
+            address: form.address,
+            experience: form.experience,
+            languages: form.languages,
+            days: form.days,
+            hoursFrom: form.hoursFrom,
+            hoursTo: form.hoursTo,
+            bio: form.bio,
+            areas: form.areas,
+            bankName: form.bankName,
+            accountName: form.accountName,
+            accountNumber: form.accountNumber,
+            hasEquipment: form.hasEquipment,
+            hasTransport: form.hasTransport,
+            weekends: form.weekends,
+          },
+        },
+      });
+      if (!result.ok) {
+        setSubmitError(result.error);
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
-      submitProviderApplication({
-        name: form.fullName,
-        email: form.email,
-        phone: form.phone,
-        services: form.services,
-        location: `${form.city}, ${form.state}`,
-      });
-      setUser(res.user, true);
       localStorage.removeItem(STORAGE_KEY);
-      navigate({ to: "/provider", replace: true });
-    }, 1600);
+      setSubmitted(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Could not submit the application.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
 
@@ -280,6 +308,21 @@ function ProviderRegistration() {
       {/* ---------- FORM ---------- */}
       <section className="pv-section">
         <div className="container-x">
+          {submitted ? (
+            <div className="pv-form-card" style={{ textAlign: "center", padding: 36 }}>
+              <div style={{ fontSize: "2.4rem", color: "#22C55E" }}>
+                <i className="fas fa-circle-check" />
+              </div>
+              <h2>Application submitted</h2>
+              <p className="pv-sub">
+                Your details and documents have been saved. An admin will review them. You cannot
+                open the provider dashboard until the application is approved.
+              </p>
+              <Link to="/auth/$role" params={{ role: "provider" }} className="btn btn-primary">
+                Back to provider login
+              </Link>
+            </div>
+          ) : (
           <div className="pv-form-card">
             {/* Progress */}
             <div className="pv-progress">
@@ -337,6 +380,7 @@ function ProviderRegistration() {
               )}
             </div>
           </div>
+          )}
         </div>
       </section>
 

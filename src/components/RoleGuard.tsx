@@ -4,7 +4,7 @@ import { dashboardPathFor, type Role, type User } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { currentCustomer } from "@/lib/customer-auth";
 import { currentAdmin } from "@/lib/admin-auth";
-import { currentProvider } from "@/lib/provider-auth";
+import { currentProvider, providerAccess } from "@/lib/provider-auth";
 
 /**
  * Route guard.
@@ -27,7 +27,11 @@ export function RoleGuard({ role, children }: { role: Role; children: ReactNode 
         const admin = await currentAdmin();
         if (!active) return;
         if (admin) {
-          setState({ ready: true, user: { name: admin.name, email: admin.email, role: "admin" }, denied: false });
+          setState({
+            ready: true,
+            user: { name: admin.name, email: admin.email, role: "admin" },
+            denied: false,
+          });
           return;
         }
         const customer = await currentCustomer();
@@ -50,17 +54,38 @@ export function RoleGuard({ role, children }: { role: Role; children: ReactNode 
       if (role === "customer") {
         const customer = await currentCustomer();
         if (!active) return;
-        const user = customer ? { name: "Customer", email: customer.email, role: "customer" as const } : null;
+        const user = customer
+          ? { name: "Customer", email: customer.email, role: "customer" as const }
+          : null;
         setState({ ready: true, user, denied: false });
         if (!user) navigate({ to: "/auth/$role", params: { role }, replace: true });
         return;
       }
 
-      const provider = await currentProvider();
+      const access = await providerAccess();
       if (!active) return;
-      const user = provider ? { name: provider.name, email: provider.email, role: "provider" as const } : null;
-      setState({ ready: true, user, denied: false });
-      if (!user) navigate({ to: "/auth/$role", params: { role: "provider" }, replace: true });
+      if (access.state === "approved") {
+        setState({
+          ready: true,
+          user: { name: access.name, email: access.email, role: "provider" },
+          denied: false,
+        });
+        return;
+      }
+      if (
+        access.state === "pending" ||
+        access.state === "under_review" ||
+        access.state === "rejected"
+      ) {
+        sessionStorage.setItem("cc_provider_notice", access.message);
+        await supabase.auth.signOut();
+        setState({ ready: true, user: null, denied: false });
+        navigate({ to: "/auth/$role", params: { role: "provider" }, replace: true });
+        return;
+      }
+      setState({ ready: true, user: null, denied: false });
+      if (access.state === "none")
+        navigate({ to: "/auth/$role", params: { role: "provider" }, replace: true });
     };
 
     void sync();
@@ -78,7 +103,9 @@ export function RoleGuard({ role, children }: { role: Role; children: ReactNode 
     return (
       <div className="auth-shell">
         <div className="auth-card" style={{ textAlign: "center" }}>
-          <p className="sub"><i className="fas fa-spinner fa-spin" /> Checking your access…</p>
+          <p className="sub">
+            <i className="fas fa-spinner fa-spin" /> Checking your access…
+          </p>
         </div>
       </div>
     );
@@ -89,7 +116,9 @@ export function RoleGuard({ role, children }: { role: Role; children: ReactNode 
     return (
       <div className="auth-shell">
         <div className="auth-card" style={{ textAlign: "center" }}>
-          <div style={{ fontSize: "2.4rem", color: "#dc2626" }}><i className="fas fa-ban" /></div>
+          <div style={{ fontSize: "2.4rem", color: "#dc2626" }}>
+            <i className="fas fa-ban" />
+          </div>
           <h1>{role === "admin" ? "Administrator access required." : "403 — Access Denied"}</h1>
           <p className="sub">
             You're signed in as a {signedInRole}. This area is restricted to {role} accounts.

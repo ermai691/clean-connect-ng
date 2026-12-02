@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { getUser, logout } from "@/lib/auth";
 import { AdminQuotations } from "@/components/AdminQuotations";
+import { AdminProviderApplications } from "@/components/AdminProviderApplications";
 import { signOutAdmin } from "@/lib/admin-auth";
 import logoMark from "@/assets/cleanconnect-mark.png.asset.json";
 import {
@@ -608,6 +609,8 @@ function AdminDashboard() {
                     </div>
                   )}
                 </article>
+
+                <AdminProviderApplications />
 
                 <article className="pd-card pd-animate">
                   <header className="pd-card-head">

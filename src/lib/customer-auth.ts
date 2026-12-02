@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { setUser as setLocalUser, logout as clearLocalUser } from "@/lib/auth";
 import { provisionCustomerRole } from "@/lib/customer-auth.functions";
+import { registerCustomerAccount } from "@/lib/registration.functions";
 import { establishSessionFromUrl } from "@/lib/auth-session";
 
 const authRedirectUrl = () => `${window.location.origin}/auth/customer`;
@@ -34,7 +35,12 @@ export type CustomerProfile = {
   [key: string]: unknown;
 };
 
-async function saveOwnProfile(userId: string, fullName: string, email: string, phone?: string | null) {
+async function saveOwnProfile(
+  userId: string,
+  fullName: string,
+  email: string,
+  phone?: string | null,
+) {
   await supabase.from("profiles").upsert(
     {
       id: userId,
@@ -53,16 +59,28 @@ async function ensureCustomerRole(
   const { data: auth } = await supabase.auth.getUser();
   const user = auth.user;
   if (!user) return { ok: false, error: "You must be signed in." };
-  if (!user.email_confirmed_at) {
-    return { ok: false, error: "Please confirm your email before continuing." };
+
+  const { data: providerRole } = await supabase
+    .from("user_roles")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("role", "provider")
+    .maybeSingle();
+  if (providerRole) {
+    return { ok: false, error: "This email is a provider account. Use provider login." };
+  }
+  const { data: application, error: applicationError } = await supabase
+    .from("provider_applications")
+    .select("id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!applicationError && application) {
+    return { ok: false, error: "This email has a provider application. Use provider login." };
   }
 
   const name =
-    fullName?.trim() ||
-    (user.user_metadata?.["full_name"] as string | undefined) ||
-    "Customer";
-  const phoneValue =
-    phone?.trim() || (user.user_metadata?.["phone"] as string | undefined) || null;
+    fullName?.trim() || (user.user_metadata?.["full_name"] as string | undefined) || "Customer";
+  const phoneValue = phone?.trim() || (user.user_metadata?.["phone"] as string | undefined) || null;
 
   const { data: existing, error: readError } = await supabase
     .from("user_roles")
@@ -119,28 +137,22 @@ export async function signUpCustomer(input: {
     return { ok: false as const, error: "Password must be at least 8 characters." };
   }
 
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password: input.password,
-    options: {
-      emailRedirectTo: authRedirectUrl(),
-      data: { full_name: name, phone },
-    },
-  });
-  if (error) return { ok: false as const, error: friendlyAuthError(error.message) };
-
-  if (!data.session) {
+  try {
+    const created = await registerCustomerAccount({
+      data: { fullName: name, email, phone, password: input.password },
+    });
+    if (!created.ok) return { ok: false as const, error: friendlyAuthError(created.error) };
+  } catch (err) {
     return {
       ok: false as const,
-      needsConfirmation: true as const,
-      error:
-        "Account created successfully. Open the confirmation email, click the link, then log in here.",
+      error: friendlyAuthError(
+        err instanceof Error ? err.message : "Could not create the account.",
+      ),
     };
   }
 
-  const role = await ensureCustomerRole(name, phone);
-  if (!role.ok) return { ok: false as const, error: role.error };
-  mirrorSession(name, data.user?.email ?? email);
+  const signedIn = await signInCustomer(email, input.password);
+  if (!signedIn.ok) return signedIn;
   return { ok: true as const };
 }
 
@@ -156,7 +168,8 @@ export async function resendCustomerConfirmation(email: string) {
     ? { ok: false as const, error: friendlyAuthError(error.message) }
     : {
         ok: true as const,
-        message: "If the account needs confirmation, a new email has been sent. Check inbox and spam.",
+        message:
+          "If the account needs confirmation, a new email has been sent. Check inbox and spam.",
       };
 }
 
@@ -165,7 +178,9 @@ export async function signInWithGoogle() {
     provider: "google",
     options: { redirectTo: authRedirectUrl() },
   });
-  return error ? { ok: false as const, error: friendlyAuthError(error.message) } : { ok: true as const };
+  return error
+    ? { ok: false as const, error: friendlyAuthError(error.message) }
+    : { ok: true as const };
 }
 
 export async function signInCustomer(email: string, password: string) {
@@ -199,13 +214,15 @@ export async function finishCustomerSession() {
   await establishSessionFromUrl();
 
   const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user || !data.user.email_confirmed_at) return null;
+  if (error || !data.user) return null;
 
-  const role = await ensureCustomerRole(
-    (data.user.user_metadata?.["full_name"] as string | undefined) ?? undefined,
-    (data.user.user_metadata?.["phone"] as string | undefined) ?? undefined,
-  );
-  if (!role.ok) return null;
+  const { data: roleRow } = await supabase
+    .from("user_roles")
+    .select("id")
+    .eq("user_id", data.user.id)
+    .eq("role", "customer")
+    .maybeSingle();
+  if (!roleRow) return null;
 
   const name = (data.user.user_metadata?.["full_name"] as string | undefined) ?? "Customer";
   mirrorSession(name, data.user.email ?? "");
@@ -224,5 +241,7 @@ export async function currentCustomer() {
 
 export async function changePassword(newPassword: string) {
   const { error } = await supabase.auth.updateUser({ password: newPassword });
-  return error ? { ok: false as const, error: friendlyAuthError(error.message) } : { ok: true as const };
+  return error
+    ? { ok: false as const, error: friendlyAuthError(error.message) }
+    : { ok: true as const };
 }
