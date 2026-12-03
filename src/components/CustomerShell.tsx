@@ -95,7 +95,15 @@ export function CustomerShell() {
     let active = true;
     void currentCustomer().then((c) => {
       if (!active) return;
-      if (!c) navigate({ to: "/auth/$role", params: { role: "customer" }, replace: true });
+      if (!c) {
+        const next = `${window.location.pathname}${window.location.search}`;
+        navigate({
+          to: "/auth/$role",
+          params: { role: "customer" },
+          search: next.startsWith("/customer/book") ? { redirect: next } : {},
+          replace: true,
+        });
+      }
       setChecking(false);
     });
     return () => {

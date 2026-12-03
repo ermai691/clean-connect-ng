@@ -1,16 +1,25 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { z } from "zod";
 import { PACKAGES, SERVICE_CATALOG } from "@/lib/service-catalog";
 import { createBookingRecord, ngn, useCustomerData } from "@/lib/customer-data";
 
+const searchSchema = z.object({ service: z.string().optional() });
+
 export const Route = createFileRoute("/customer/book")({
+  validateSearch: searchSchema,
   component: BookService,
 });
 
 function BookService() {
   const navigate = useNavigate();
+  const { service: requestedService } = Route.useSearch();
   const { data } = useCustomerData();
-  const [serviceId, setServiceId] = useState(SERVICE_CATALOG[0]!.id);
+  const [serviceId, setServiceId] = useState(
+    SERVICE_CATALOG.some((service) => service.id === requestedService)
+      ? requestedService!
+      : SERVICE_CATALOG[0]!.id,
+  );
   const [pkg, setPkg] = useState(PACKAGES[0]!.id);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -117,7 +126,7 @@ function BookService() {
         </label>
 
         <label className="cd-field">
-          <span>Notes for the professional (optional)</span>
+          <span>Additional instructions for CleanConnect (optional)</span>
           <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </label>
 

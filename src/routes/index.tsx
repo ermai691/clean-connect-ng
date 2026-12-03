@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Nav, Footer } from "@/components/Nav";
-import { isAuthenticated } from "@/lib/auth";
 import { SERVICE_CATALOG, ngn, type CatalogService } from "@/lib/service-catalog";
 import { SERVICE_IMAGES } from "@/lib/service-media";
 
@@ -69,11 +68,8 @@ function Home() {
       navigate({ to: "/quote", search: { service: s.id } });
       return;
     }
-    if (!isAuthenticated()) {
-      navigate({ to: "/login", search: { redirect: `/booking?service=${s.id}` } });
-      return;
-    }
-    navigate({ to: "/booking", search: { service: s.id } });
+    setModalService(null);
+    navigate({ to: "/customer/book", search: { service: s.id } });
   };
 
   return (

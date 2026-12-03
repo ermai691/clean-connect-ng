@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { z } from "zod";
 import { passwordChecks, passwordScore, type Role } from "@/lib/auth";
 import { currentAdmin, signInAdmin } from "@/lib/admin-auth";
 import {
@@ -12,8 +13,13 @@ import {
 import { currentProvider, signInProvider } from "@/lib/provider-auth";
 import logoMark from "@/assets/cleanconnect-mark.png.asset.json";
 
+const searchSchema = z.object({
+  redirect: z.string().optional(),
+});
+
 export const Route = createFileRoute("/auth/$role")({
   ssr: false,
+  validateSearch: searchSchema,
   component: AuthPage,
 });
 
@@ -38,12 +44,21 @@ const COPY: Record<Role, { title: string; sub: string; icon: string; canSignUp: 
   },
 };
 
+function customerBookTarget(redirect: string | undefined) {
+  if (!redirect?.startsWith("/customer/book")) return null;
+  const [path, query = ""] = redirect.split("?");
+  if (path !== "/customer/book") return null;
+  const service = new URLSearchParams(query).get("service") ?? undefined;
+  return { service };
+}
+
 function isRole(v: string): v is Role {
   return v === "customer" || v === "provider" || v === "admin";
 }
 
 function AuthPage() {
   const { role: raw } = Route.useParams();
+  const { redirect } = Route.useSearch();
   const navigate = useNavigate();
   const role: Role = isRole(raw) ? raw : "customer";
   const copy = COPY[role];
@@ -85,9 +100,12 @@ function AuthPage() {
       return;
     }
     void currentCustomer().then((user) => {
-      if (user) navigate({ to: "/customer", replace: true });
+      if (!user) return;
+      const target = customerBookTarget(redirect);
+      if (target) navigate({ to: "/customer/book", search: target, replace: true });
+      else navigate({ to: "/customer", replace: true });
     });
-  }, [navigate, role]);
+  }, [navigate, redirect, role]);
 
   const checks = useMemo(() => passwordChecks(password), [password]);
   const score = passwordScore(password);
@@ -126,7 +144,9 @@ function AuthPage() {
       else setError(res.error);
       return;
     }
-    navigate({ to: "/customer", replace: true });
+    const target = customerBookTarget(redirect);
+    if (target) navigate({ to: "/customer/book", search: target, replace: true });
+    else navigate({ to: "/customer", replace: true });
   };
 
   return (
