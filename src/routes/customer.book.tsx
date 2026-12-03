@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
-import { PACKAGES, SERVICE_CATALOG } from "@/lib/service-catalog";
+import { PACKAGES, isQuoteService, resolveServiceId } from "@/lib/service-catalog";
+import { bookableServices, fixedBookingPrice } from "@/lib/pricing";
 import { createBookingRecord, ngn, useCustomerData } from "@/lib/customer-data";
 
 const searchSchema = z.object({ service: z.string().optional() });
@@ -15,10 +16,10 @@ function BookService() {
   const navigate = useNavigate();
   const { service: requestedService } = Route.useSearch();
   const { data } = useCustomerData();
+  const services = bookableServices();
+  const resolved = resolveServiceId(requestedService);
   const [serviceId, setServiceId] = useState(
-    SERVICE_CATALOG.some((service) => service.id === requestedService)
-      ? requestedService!
-      : SERVICE_CATALOG[0]!.id,
+    services.some((service) => service.id === resolved) ? resolved! : services[0]!.id,
   );
   const [pkg, setPkg] = useState(PACKAGES[0]!.id);
   const [date, setDate] = useState("");
@@ -29,13 +30,25 @@ function BookService() {
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const service = SERVICE_CATALOG.find((s) => s.id === serviceId)!;
-  const selectedPkg = PACKAGES.find((p) => p.id === pkg)!;
-  const total = Math.round(service.price * selectedPkg.multiplier);
+  useEffect(() => {
+    if (requestedService && isQuoteService(requestedService)) {
+      const service = resolveServiceId(requestedService) ?? requestedService;
+      navigate({ to: "/quote", search: { service }, replace: true });
+    }
+  }, [navigate, requestedService]);
+
+  const service = services.find((item) => item.id === serviceId) ?? services[0]!;
+  const selectedPkg = PACKAGES.find((item) => item.id === pkg) ?? PACKAGES[0]!;
+  const price = fixedBookingPrice(service.id, selectedPkg.id);
+  const showPackage = service.id !== "house";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null);
+    if (!price.ok) {
+      setErr(price.reason);
+      return;
+    }
     if (!date || !time || !address.trim()) {
       setErr("Please choose a date, time and service address.");
       return;
@@ -44,8 +57,8 @@ function BookService() {
     const res = await createBookingRecord({
       service: service.name,
       category: service.category,
-      packageName: selectedPkg.name,
-      amount: total,
+      packageName: showPackage ? selectedPkg.name : "Standard",
+      amount: price.total,
       scheduledFor: new Date(`${date}T${time}`).toISOString(),
       address: address.trim(),
       notes: notes.trim(),
@@ -69,24 +82,26 @@ function BookService() {
         <label className="cd-field">
           <span>Service</span>
           <select value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
-            {SERVICE_CATALOG.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} — from {ngn(s.price)}
+            {services.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name} — from {ngn(item.price)}
               </option>
             ))}
           </select>
         </label>
 
-        <label className="cd-field">
-          <span>Package</span>
-          <select value={pkg} onChange={(e) => setPkg(e.target.value)}>
-            {PACKAGES.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {showPackage && (
+          <label className="cd-field">
+            <span>Package</span>
+            <select value={pkg} onChange={(e) => setPkg(e.target.value)}>
+              {PACKAGES.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <div className="cd-form-row">
           <label className="cd-field">
@@ -105,14 +120,15 @@ function BookService() {
             <select
               value=""
               onChange={(e) => {
-                const a = data.addresses.find((x) => x.id === e.target.value);
-                if (a) setAddress([a.street, a.city, a.state].filter(Boolean).join(", "));
+                const saved = data.addresses.find((item) => item.id === e.target.value);
+                if (saved)
+                  setAddress([saved.street, saved.city, saved.state].filter(Boolean).join(", "));
               }}
             >
               <option value="">Use a saved address…</option>
-              {data.addresses.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.label} — {a.street}
+              {data.addresses.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label} — {item.street}
                 </option>
               ))}
             </select>
@@ -140,14 +156,38 @@ function BookService() {
           </select>
         </label>
 
-        <div className="cd-total">
-          <span>Total</span>
-          <strong>{ngn(total)}</strong>
+        <div className="cd-total" style={{ display: "block" }}>
+          <strong>Price breakdown</strong>
+          {price.ok ? (
+            <ul className="cd-list">
+              <li>
+                <div className="cd-list-main">
+                  <strong>{service.name}</strong>
+                </div>
+              </li>
+              {price.lines.map((line) => (
+                <li key={line.label}>
+                  <div className="cd-list-main">
+                    <span>{line.label}</span>
+                  </div>
+                  <span>{ngn(line.amount)}</span>
+                </li>
+              ))}
+              <li>
+                <div className="cd-list-main">
+                  <strong>Total</strong>
+                </div>
+                <strong>{ngn(price.total)}</strong>
+              </li>
+            </ul>
+          ) : (
+            <p className="cd-error">{price.reason}</p>
+          )}
         </div>
 
         {err && <p className="cd-error">{err}</p>}
 
-        <button type="submit" className="pd-btn pd-btn-primary" disabled={saving}>
+        <button type="submit" className="pd-btn pd-btn-primary" disabled={saving || !price.ok}>
           {saving ? "Creating booking…" : "Confirm Booking"}
         </button>
       </form>

@@ -217,10 +217,13 @@ function Home() {
                     <h3>{s.name}</h3>
                     <p className="desc">{s.shortDesc}</p>
                     <div className="service-meta">
-                      <div className="service-price">
-                        {ngn(s.price)}{" "}
-                        <span>{s.pricingType === "quote" ? "starting" : "from"}</span>
-                      </div>
+                      {s.pricingType === "quote" ? (
+                        <div className="service-price">Quotation required</div>
+                      ) : (
+                        <div className="service-price">
+                          {ngn(s.price)} <span>from</span>
+                        </div>
+                      )}
                     </div>
                     {s.pricingType === "quote" && (
                       <p className="desc">Final price after CleanConnect reviews the job.</p>
@@ -275,10 +278,11 @@ function Home() {
               </ul>
               <div className="modal-meta">
                 <div>
-                  <span>{modalService.pricingType === "quote" ? "Starting from" : "Price"}</span>
+                  <span>{modalService.pricingType === "quote" ? "Price" : "Starting price"}</span>
                   <span>
-                    {ngn(modalService.price)}
-                    {modalService.pricingType === "quote" ? " — not the final quote" : ""}
+                    {modalService.pricingType === "quote"
+                      ? "Quotation required"
+                      : ngn(modalService.price)}
                   </span>
                 </div>
                 <div>
