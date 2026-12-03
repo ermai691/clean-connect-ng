@@ -831,7 +831,9 @@ function AdminDashboard() {
                               ? "Analytics"
                               : a.label === "Manage Users"
                                 ? "Customers"
-                                : "Payments",
+                                : a.label === "Manage Bookings"
+                                  ? "Bookings"
+                                  : "Payments",
                           )
                         }
                       >
