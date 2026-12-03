@@ -57,7 +57,7 @@ function CustomerBookings() {
           <h1>My Bookings</h1>
           <p>Track, manage and review every service you have booked.</p>
         </div>
-        <Link to="/booking" className="pd-btn pd-btn-primary">
+        <Link to="/customer/book" className="pd-btn pd-btn-primary">
           <i className="fas fa-plus" /> New Booking
         </Link>
       </div>
@@ -97,7 +97,7 @@ function CustomerBookings() {
             icon="fa-calendar-xmark"
             title="Nothing here yet"
             body="Bookings matching this filter will appear here."
-            action={{ label: "Book a Service", to: "/booking" }}
+            action={{ label: "Book a Service", to: "/customer/book" }}
           />
         ) : (
           <div className="cd-table-wrap">

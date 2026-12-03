@@ -5,7 +5,6 @@ import {
   QUOTE_SERVICES,
   findService,
   resolveServiceId,
-  ngn,
   type FormFieldKey,
 } from "@/lib/service-catalog";
 import {
@@ -299,9 +298,8 @@ function QuoteFormPage() {
       <div className="container-x" style={{ maxWidth: 720, padding: "2.5rem 1.25rem 4rem" }}>
         <h1 style={{ marginBottom: "0.35rem" }}>Request a Quote</h1>
         <p style={{ color: "var(--muted-foreground)", marginBottom: "1.75rem" }}>
-          Tell us about your {service.name.toLowerCase()} needs. The card price of{" "}
-          {ngn(service.price)} is a starting price only. CleanConnect will send the final quotation
-          after reviewing this request.
+          Tell us about your {service.name.toLowerCase()} needs. This service has no upfront price.
+          CleanConnect will send the final quotation after reviewing this request.
         </p>
 
         <form onSubmit={submit} className="cd-form" style={{ display: "grid", gap: "1rem" }}>

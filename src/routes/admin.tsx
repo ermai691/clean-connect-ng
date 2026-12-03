@@ -270,7 +270,7 @@ function AdminDashboard() {
     { icon: "fa-user-plus", label: "Add Provider", tone: "green", to: "/become-provider" },
     { icon: "fa-chart-simple", label: "View Reports", tone: "violet" },
     { icon: "fa-users-gear", label: "Manage Users", tone: "amber" },
-    { icon: "fa-calendar-days", label: "Manage Bookings", tone: "blue", to: "/booking" },
+    { icon: "fa-calendar-days", label: "Manage Bookings", tone: "blue" },
     { icon: "fa-money-bill-transfer", label: "Manage Payments", tone: "green" },
   ];
 
@@ -831,7 +831,9 @@ function AdminDashboard() {
                               ? "Analytics"
                               : a.label === "Manage Users"
                                 ? "Customers"
-                                : "Payments",
+                                : a.label === "Manage Bookings"
+                                  ? "Bookings"
+                                  : "Payments",
                           )
                         }
                       >

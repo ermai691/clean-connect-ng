@@ -50,7 +50,7 @@ export type CatalogService = {
   name: string;
   category: string;
   icon: string;
-  /** Starting / display price in NGN. For quote services this is indicative only. */
+  /** Starting price in NGN for fixed-price services. Not shown to customers for quote services. */
   price: number;
   pricingType: PricingType;
   shortDesc: string;
@@ -91,9 +91,9 @@ export const SERVICE_CATALOG: CatalogService[] = [
     price: 35000,
     pricingType: "quote",
     shortDesc:
-      "Starting from ₦35,000. Final price depends on property size, condition and CleanConnect's assessment.",
+      "CleanConnect reviews the property and sends a quotation. There is no upfront price.",
     longDesc:
-      "Detailed cleaning of every corner. Every Deep Cleaning job is quoted after CleanConnect reviews the property details. The displayed amount is not the final price.",
+      "Detailed cleaning of every corner. Every Deep Cleaning job is quoted after CleanConnect reviews the property details.",
     duration: "4–6 Hours (estimate)",
     included: [
       "Baseboards",
@@ -208,8 +208,9 @@ export const SERVICE_CATALOG: CatalogService[] = [
     price: 25000,
     pricingType: "quote",
     shortDesc:
-      "Starting from ₦25,000. Final price depends on size, frequency and CleanConnect's assessment.",
-    longDesc: "Recurring or one-off office cleaning. The card price is indicative only.",
+      "CleanConnect quotes this after reviewing the office size and how often you need cleaning.",
+    longDesc:
+      "Recurring or one-off office cleaning. CleanConnect sends the quotation after reviewing the premises.",
     duration: "3–5 Hours (estimate)",
     included: ["Desk sanitize", "Restrooms", "Kitchenette", "Trash", "Floors", "Common areas"],
     formFields: [
@@ -232,7 +233,7 @@ export const SERVICE_CATALOG: CatalogService[] = [
     price: 60000,
     pricingType: "quote",
     shortDesc:
-      "Starting from ₦60,000. Final price depends on debris, area and whether an inspection is required.",
+      "CleanConnect quotes this after reviewing the debris, the area, and whether an inspection is needed.",
     longDesc:
       "Heavy-duty cleaning after construction. CleanConnect issues the final quotation after reviewing the request.",
     duration: "6–10 Hours (estimate)",
@@ -265,7 +266,7 @@ export const SERVICE_CATALOG: CatalogService[] = [
     price: 55000,
     pricingType: "quote",
     shortDesc:
-      "Starting from ₦55,000. Final price depends on the renovation type and areas affected.",
+      "CleanConnect quotes this after reviewing the renovation type and the areas affected.",
     longDesc: "Cleaning after painting, flooring, kitchen, bathroom or a full renovation.",
     duration: "5–9 Hours (estimate)",
     included: [
@@ -295,7 +296,7 @@ export const SERVICE_CATALOG: CatalogService[] = [
     price: 30000,
     pricingType: "quote",
     shortDesc:
-      "Starting from ₦30,000. Treatment is quoted after the pest type and severity are reviewed.",
+      "CleanConnect quotes the treatment after reviewing the pest type and how severe it is.",
     longDesc:
       "Pest treatment for homes and businesses. Preparation and re-entry instructions are given by the CleanConnect team. No treatment warranty is promised on this page.",
     duration: "2–4 Hours (estimate)",
@@ -319,7 +320,8 @@ export const SERVICE_CATALOG: CatalogService[] = [
     icon: "fa-champagne-glasses",
     price: 45000,
     pricingType: "quote",
-    shortDesc: "Starting from ₦45,000. Final price depends on venue size, guests and timing.",
+    shortDesc:
+      "CleanConnect quotes this from the venue size, the number of guests, and the event timing.",
     longDesc: "Cleaning before, during or after an event. CleanConnect decides the team size.",
     duration: "4–8 Hours (estimate)",
     included: ["Trash removal", "Floors", "Furniture reset", "Restrooms", "Kitchen", "Sanitize"],
@@ -343,7 +345,8 @@ export const SERVICE_CATALOG: CatalogService[] = [
     icon: "fa-city",
     price: 50000,
     pricingType: "quote",
-    shortDesc: "Starting from ₦50,000. Final price depends on the premises and frequency.",
+    shortDesc:
+      "CleanConnect quotes this after reviewing the premises and how often you need cleaning.",
     longDesc: "Cleaning for shops, gyms, showrooms and other commercial spaces.",
     duration: "4–8 Hours (estimate)",
     included: ["Floors", "Restrooms", "Windows", "Common areas", "Sanitize", "Trash"],
@@ -366,7 +369,8 @@ export const SERVICE_CATALOG: CatalogService[] = [
     icon: "fa-school",
     price: 55000,
     pricingType: "quote",
-    shortDesc: "Starting from ₦55,000. Final price depends on classrooms, toilets and frequency.",
+    shortDesc:
+      "CleanConnect quotes this after reviewing the classrooms, toilets, and how often you need cleaning.",
     longDesc: "Cleaning for nurseries, primary, secondary and tertiary schools.",
     duration: "5–8 Hours (estimate)",
     included: ["Classrooms", "Restrooms", "Cafeteria", "Playground", "Sanitize", "Waste"],
@@ -390,7 +394,7 @@ export const SERVICE_CATALOG: CatalogService[] = [
     price: 80000,
     pricingType: "quote",
     shortDesc:
-      "Starting from ₦80,000. Accepted only where CleanConnect has suitable trained staff.",
+      "CleanConnect quotes this only where it has suitable trained staff. There is no upfront price.",
     longDesc:
       "Clinic, hospital, diagnostic centre or laboratory cleaning. This page does not claim a healthcare certification.",
     duration: "6–10 Hours (estimate)",
@@ -413,7 +417,8 @@ export const SERVICE_CATALOG: CatalogService[] = [
     icon: "fa-utensils",
     price: 40000,
     pricingType: "quote",
-    shortDesc: "Starting from ₦40,000. Final price depends on kitchen condition and frequency.",
+    shortDesc:
+      "CleanConnect quotes this after reviewing the kitchen and how often you need cleaning.",
     longDesc: "Kitchen and dining cleaning scheduled around service hours.",
     duration: "3–6 Hours (estimate)",
     included: ["Kitchen degrease", "Dining", "Restrooms", "Floors", "Sanitize", "Trash"],
@@ -437,7 +442,7 @@ export const SERVICE_CATALOG: CatalogService[] = [
     price: 90000,
     pricingType: "quote",
     shortDesc:
-      "Starting from ₦90,000. Large sites may require a physical inspection before a final quote.",
+      "CleanConnect quotes this after reviewing the site. Large sites may need a physical inspection first.",
     longDesc: "Floor, racking and loading-bay cleaning for warehouses.",
     duration: "8–12 Hours (estimate)",
     included: ["Floor scrub", "Dust", "Racking", "Loading bays", "Restrooms", "Waste"],

@@ -37,7 +37,7 @@ function CustomerOverview() {
           <h1>Welcome back, {data.profile?.full_name?.split(" ")[0] ?? "there"} 👋</h1>
           <p>Here's what's happening with your CleanConnect account.</p>
         </div>
-        <Link to="/booking" className="pd-btn pd-btn-primary">
+        <Link to="/customer/book" className="pd-btn pd-btn-primary">
           <i className="fas fa-plus" /> Book a Service
         </Link>
       </div>
@@ -73,7 +73,7 @@ function CustomerOverview() {
               icon="fa-calendar-plus"
               title="No upcoming bookings"
               body="Book your first cleaning service and it will show up here."
-              action={{ label: "Book a Service", to: "/booking" }}
+              action={{ label: "Book a Service", to: "/customer/book" }}
             />
           ) : (
             <ul className="cd-list">
@@ -145,7 +145,7 @@ function CustomerOverview() {
             icon="fa-list-check"
             title="No bookings yet"
             body="Once you book a service, your history will build up here."
-            action={{ label: "Book a Service", to: "/booking" }}
+            action={{ label: "Book a Service", to: "/customer/book" }}
           />
         ) : (
           <div className="cd-table-wrap">
