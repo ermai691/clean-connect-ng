@@ -3,6 +3,11 @@ import { useEffect, useState } from "react";
 import { Nav, Footer } from "@/components/Nav";
 import { SERVICE_CATALOG, ngn, type CatalogService } from "@/lib/service-catalog";
 import { SERVICE_IMAGES } from "@/lib/service-media";
+import { HowItWorksSection } from "@/components/HowItWorksSection";
+import { TrustedProfessionalsSection } from "@/components/TrustedProfessionalsSection";
+import { WhyCleanConnectSection } from "@/components/WhyCleanConnectSection";
+import { CustomerTestimonialsSection } from "@/components/CustomerTestimonialsSection";
+import { HomepageCTASection } from "@/components/HomepageCTASection";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -250,6 +255,17 @@ function Home() {
           )}
         </div>
       </section>
+
+      <HowItWorksSection />
+      <TrustedProfessionalsSection />
+      <WhyCleanConnectSection />
+      <CustomerTestimonialsSection />
+      <HomepageCTASection
+        onBook={() => {
+          const house = services.find((service) => service.id === "house");
+          if (house) handleBook(house);
+        }}
+      />
 
       {/* Modal */}
       <div

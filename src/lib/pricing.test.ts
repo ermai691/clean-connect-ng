@@ -9,7 +9,7 @@ assert.equal(house.price, 15000);
 const noRooms = houseCleaningTotal([], {}, house.price);
 assert.equal(noRooms.ok, true);
 if (noRooms.ok) {
-  assert.equal(noRooms.lines.filter((line) => line.label === "Starting price").length, 1);
+  assert.equal(noRooms.lines.filter((line) => line.label === "Minimum service fee").length, 1);
   assert.equal(noRooms.total, 15000);
 }
 
@@ -21,19 +21,30 @@ const withRooms = houseCleaningTotal(["bedroom", "parlour", "kitchen"], fixtureR
 assert.equal(withRooms.ok, true);
 if (withRooms.ok) {
   assert.equal(withRooms.lines[0]?.amount, 1000);
-  assert.equal(withRooms.lines.filter((line) => line.label === "Starting price").length, 1);
+  assert.equal(withRooms.lines.filter((line) => line.label === "Minimum service fee").length, 1);
   assert.equal(withRooms.total, 1600);
 }
 const withoutKitchen = houseCleaningTotal(["bedroom", "parlour"], fixtureRates, 1000);
 assert.equal(withoutKitchen.ok, true);
 if (withoutKitchen.ok) assert.equal(withoutKitchen.total, 1300);
 
-const productionHouse = fixedBookingPrice("house", "premium");
+const productionHouse = fixedBookingPrice("house", "premium", [
+  "bedroom",
+  "parlour",
+  "kitchen",
+  "bathroom",
+]);
 assert.equal(productionHouse.ok, true);
 if (productionHouse.ok) {
-  assert.equal(productionHouse.total, 15000);
-  assert.equal(productionHouse.lines.length, 1);
+  assert.equal(
+    productionHouse.lines.filter((line) => line.label === "Minimum service fee").length,
+    1,
+  );
+  assert.equal(productionHouse.total, 30000);
 }
+const withoutBathroom = fixedBookingPrice("house", "standard", ["bedroom", "parlour", "kitchen"]);
+assert.equal(withoutBathroom.ok, true);
+if (withoutBathroom.ok) assert.equal(withoutBathroom.total, 28000);
 
 const premiumMoveIn = fixedBookingPrice("movein", "premium");
 assert.equal(premiumMoveIn.ok, true);

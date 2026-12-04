@@ -6,10 +6,23 @@ export type PriceResult =
   { ok: true; lines: PriceLine[]; total: number } | { ok: false; reason: string };
 
 /**
- * Approved House Cleaning room/area rates. Empty until the business approves them.
- * Do not put example rates here.
+ * House Cleaning room rates approved for the booking form.
+ * The minimum service fee in the catalogue is charged once, then each selected room is added.
  */
-export const HOUSE_ROOM_RATES: Record<string, number> = {};
+export const HOUSE_ROOMS = [
+  { id: "bedroom", label: "Bedroom", amount: 5000 },
+  { id: "parlour", label: "Parlour", amount: 5000 },
+  { id: "kitchen", label: "Kitchen", amount: 3000 },
+  { id: "bathroom", label: "Bathroom", amount: 2000 },
+] as const;
+
+export const HOUSE_ROOM_RATES: Record<string, number> = Object.fromEntries(
+  HOUSE_ROOMS.map((room) => [room.id, room.amount]),
+);
+
+const HOUSE_ROOM_LABELS: Record<string, string> = Object.fromEntries(
+  HOUSE_ROOMS.map((room) => [room.id, room.label]),
+);
 
 export function customerStartingPrice(service: CatalogService): number | null {
   return service.pricingType === "fixed" ? service.price : null;
@@ -31,22 +44,26 @@ export function houseCleaningTotal(
   if (missing.length > 0) {
     return { ok: false, reason: "House Cleaning room prices have not been approved." };
   }
-  const lines: PriceLine[] = [{ label: "Starting price", amount: minimumFee }];
+  const lines: PriceLine[] = [{ label: "Minimum service fee", amount: minimumFee }];
   for (const id of selectedRoomIds) {
-    lines.push({ label: id, amount: rates[id]! });
+    lines.push({ label: HOUSE_ROOM_LABELS[id] ?? id, amount: rates[id]! });
   }
   const total = lines.reduce((sum, line) => sum + line.amount, 0);
   return { ok: true, lines, total };
 }
 
-export function fixedBookingPrice(serviceId: string, packageId: string): PriceResult {
+export function fixedBookingPrice(
+  serviceId: string,
+  packageId: string,
+  roomIds: string[] = [],
+): PriceResult {
   const service = SERVICE_CATALOG.find((item) => item.id === serviceId);
   if (!service || service.pricingType !== "fixed") {
     return { ok: false, reason: "This service needs a CleanConnect quotation." };
   }
 
   if (service.id === "house") {
-    return houseCleaningTotal([], HOUSE_ROOM_RATES, service.price);
+    return houseCleaningTotal(roomIds, HOUSE_ROOM_RATES, service.price);
   }
 
   const selected = PACKAGES.find((item) => item.id === packageId) ?? PACKAGES[0]!;

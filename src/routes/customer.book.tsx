@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { PACKAGES, isQuoteService, resolveServiceId } from "@/lib/service-catalog";
-import { bookableServices, fixedBookingPrice } from "@/lib/pricing";
+import { bookableServices, fixedBookingPrice, HOUSE_ROOMS } from "@/lib/pricing";
 import { createBookingRecord, ngn, useCustomerData } from "@/lib/customer-data";
 
 const searchSchema = z.object({ service: z.string().optional() });
@@ -22,6 +22,7 @@ function BookService() {
     services.some((service) => service.id === resolved) ? resolved! : services[0]!.id,
   );
   const [pkg, setPkg] = useState(PACKAGES[0]!.id);
+  const [rooms, setRooms] = useState<string[]>([]);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [address, setAddress] = useState("");
@@ -39,7 +40,8 @@ function BookService() {
 
   const service = services.find((item) => item.id === serviceId) ?? services[0]!;
   const selectedPkg = PACKAGES.find((item) => item.id === pkg) ?? PACKAGES[0]!;
-  const price = fixedBookingPrice(service.id, selectedPkg.id);
+  const selectedRooms = service.id === "house" ? rooms : [];
+  const price = fixedBookingPrice(service.id, selectedPkg.id, selectedRooms);
   const showPackage = service.id !== "house";
 
   const submit = async (e: React.FormEvent) => {
@@ -47,6 +49,10 @@ function BookService() {
     setErr(null);
     if (!price.ok) {
       setErr(price.reason);
+      return;
+    }
+    if (service.id === "house" && selectedRooms.length === 0) {
+      setErr("Select at least one room or area.");
       return;
     }
     if (!date || !time || !address.trim()) {
@@ -57,7 +63,11 @@ function BookService() {
     const res = await createBookingRecord({
       service: service.name,
       category: service.category,
-      packageName: showPackage ? selectedPkg.name : "Standard",
+      packageName: showPackage
+        ? selectedPkg.name
+        : HOUSE_ROOMS.filter((room) => selectedRooms.includes(room.id))
+            .map((room) => room.label)
+            .join(", "),
       amount: price.total,
       scheduledFor: new Date(`${date}T${time}`).toISOString(),
       address: address.trim(),
@@ -89,6 +99,28 @@ function BookService() {
             ))}
           </select>
         </label>
+
+        {service.id === "house" && (
+          <fieldset className="cd-field" style={{ display: "grid", gap: 8 }}>
+            <legend>Rooms and areas</legend>
+            {HOUSE_ROOMS.map((room) => (
+              <label key={room.id}>
+                <input
+                  type="checkbox"
+                  checked={rooms.includes(room.id)}
+                  onChange={(e) =>
+                    setRooms((current) =>
+                      e.target.checked
+                        ? [...current, room.id]
+                        : current.filter((id) => id !== room.id),
+                    )
+                  }
+                />{" "}
+                {room.label} — {ngn(room.amount)}
+              </label>
+            ))}
+          </fieldset>
+        )}
 
         {showPackage && (
           <label className="cd-field">
