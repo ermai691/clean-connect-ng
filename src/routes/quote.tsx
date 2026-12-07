@@ -377,7 +377,9 @@ function QuoteFormPage() {
           >
             <button
               className="btn btn-primary"
-              onClick={() => navigate({ to: "/customer/quotations", search: { focus: "requests" } })}
+              onClick={() =>
+                navigate({ to: "/customer/quotations", search: { focus: "requests" } })
+              }
             >
               View My Quotations
             </button>
