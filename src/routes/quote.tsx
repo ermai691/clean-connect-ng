@@ -14,10 +14,19 @@ import {
   MAX_QUOTE_PHOTOS,
 } from "@/lib/quotation-data";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  clearQuoteDraft,
+  loadQuotePhotos,
+  newIdempotencyKey,
+  readQuoteDraft,
+  saveQuoteDraft,
+  saveQuotePhotos,
+} from "@/lib/quote-draft";
 
 export const Route = createFileRoute("/quote")({
   validateSearch: (s: Record<string, unknown>) => ({
     service: typeof s.service === "string" ? s.service : undefined,
+    resume: s.resume === "1" ? "1" : undefined,
   }),
   component: QuoteFormPage,
 });
@@ -126,6 +135,10 @@ function QuoteFormPage() {
         setAuthChecked(true);
         return;
       }
+      if (search.resume === "1") {
+        setAuthChecked(true);
+        return;
+      }
       setEmail(auth.user.email ?? "");
       const metaName = (auth.user.user_metadata?.["full_name"] as string) ?? "";
       if (metaName) setName(metaName);
@@ -143,7 +156,79 @@ function QuoteFormPage() {
       }
       setAuthChecked(true);
     })();
-  }, []);
+  }, [search.resume]);
+
+  const resumeOnce = useRef(false);
+  useEffect(() => {
+    if (search.resume !== "1" || !authChecked || resumeOnce.current) return;
+    const draft = readQuoteDraft();
+    if (!draft) return;
+    resumeOnce.current = true;
+    setServiceId(draft.serviceId);
+    setName(draft.name);
+    setPhone(draft.phone);
+    setEmail(draft.email);
+    setStreet(draft.street);
+    setCity(draft.city);
+    setState(draft.state);
+    setDetails(draft.details ?? {});
+    setDescription(draft.description);
+    setNotes(draft.notes);
+    setPrefDate(draft.prefDate);
+    setPrefTime(draft.prefTime);
+    void (async () => {
+      const files = await loadQuotePhotos();
+      setPhotos(files);
+      setPreviews(files.map((file) => URL.createObjectURL(file)));
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return;
+      const doneKey = `cc_quote_done_${draft.idempotencyKey}`;
+      const already = sessionStorage.getItem(doneKey);
+      if (already && already !== "pending") {
+        clearQuoteDraft();
+        setSuccessRef(already);
+        return;
+      }
+      if (already === "pending") return;
+      sessionStorage.setItem(doneKey, "pending");
+      setSaving(true);
+      const res = await submitQuotationRequest({
+        serviceId: draft.serviceId,
+        customerName: draft.name,
+        customerPhone: draft.phone,
+        customerEmail: draft.email,
+        addressStreet: draft.street,
+        addressCity: draft.city,
+        addressState: draft.state,
+        fullAddress:
+          [draft.street, draft.city, draft.state].filter(Boolean).join(", ") || undefined,
+        details: draft.details,
+        description: draft.description,
+        additionalNotes: draft.notes,
+        preferredDate: draft.prefDate || undefined,
+        preferredTime: draft.prefTime || undefined,
+      });
+      if (!res.ok) {
+        sessionStorage.removeItem(doneKey);
+        setSaving(false);
+        setErr(res.error);
+        return;
+      }
+      if (files.length) {
+        const uploaded = await attachQuotePhotos(res.request.id, files);
+        if (!uploaded.ok) {
+          sessionStorage.removeItem(doneKey);
+          setSaving(false);
+          setErr(uploaded.error);
+          return;
+        }
+      }
+      sessionStorage.setItem(doneKey, res.request.reference);
+      clearQuoteDraft();
+      setSaving(false);
+      setSuccessRef(res.request.reference);
+    })();
+  }, [authChecked, search.resume]);
 
   useEffect(() => {
     return () => {
@@ -179,9 +264,26 @@ function QuoteFormPage() {
 
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) {
+      const draft = {
+        idempotencyKey: newIdempotencyKey(),
+        serviceId,
+        name,
+        phone,
+        email,
+        street,
+        city,
+        state,
+        details,
+        description,
+        notes,
+        prefDate,
+        prefTime,
+      };
+      saveQuoteDraft(draft);
+      await saveQuotePhotos(photos);
       navigate({
         to: "/login",
-        search: { redirect: `/quote?service=${serviceId}` },
+        search: { redirect: `/quote?service=${serviceId}&resume=1` },
       });
       return;
     }
@@ -251,6 +353,7 @@ function QuoteFormPage() {
 
     setSaving(false);
     setUploadLabel("");
+    clearQuoteDraft();
     setSuccessRef(res.request.reference);
   };
 
@@ -272,8 +375,11 @@ function QuoteFormPage() {
           <div
             style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}
           >
-            <button className="btn btn-primary" onClick={() => navigate({ to: "/customer" })}>
-              Go to Dashboard
+            <button
+              className="btn btn-primary"
+              onClick={() => navigate({ to: "/customer/quotations", search: { focus: "requests" } })}
+            >
+              View My Quotations
             </button>
             <button className="btn btn-outline" onClick={() => navigate({ to: "/" })}>
               Back to Home

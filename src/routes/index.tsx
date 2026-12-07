@@ -70,7 +70,7 @@ function Home() {
   const handleBook = (s: HomeService) => {
     if (s.pricingType === "quote") {
       setModalService(null);
-      navigate({ to: "/quote", search: { service: s.id } });
+      navigate({ to: "/quote", search: { service: s.id, resume: undefined } });
       return;
     }
     setModalService(null);

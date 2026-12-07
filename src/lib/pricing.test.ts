@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { SERVICE_CATALOG } from "./service-catalog.ts";
-import { customerStartingPrice, fixedBookingPrice, houseCleaningTotal } from "./pricing.ts";
+import { customerStartingPrice, fixedBookingPrice, houseCleaningTotal, propertySizeCategory } from "./pricing.ts";
 
 const house = SERVICE_CATALOG.find((service) => service.id === "house");
 assert.ok(house);
@@ -61,5 +61,14 @@ for (const service of SERVICE_CATALOG) {
     assert.equal(customerStartingPrice(service), service.price);
   }
 }
+
+const threeBedrooms = houseCleaningTotal([{ id: "bedroom", quantity: 3 }], { bedroom: 5000 }, 15000);
+assert.equal(threeBedrooms.ok, true);
+if (threeBedrooms.ok) {
+  assert.equal(threeBedrooms.lines.filter((line) => line.label === "Minimum service fee").length, 1);
+  assert.equal(threeBedrooms.total, 30000);
+}
+assert.equal(propertySizeCategory({ bedrooms: 3, toilets: 2, parlours: 1, kitchens: 1 }), "Medium");
+assert.equal(propertySizeCategory({ bedrooms: 1, toilets: 1, parlours: 1, kitchens: 1 }), "Small");
 
 console.log("pricing tests passed");
