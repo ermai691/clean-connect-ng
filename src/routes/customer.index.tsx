@@ -24,10 +24,25 @@ function CustomerOverview() {
   if (error) return <ErrorState message={error} onRetry={() => void reload()} />;
 
   const cards = [
-    { icon: "fa-calendar-check", label: "Upcoming Bookings", value: String(stats.upcoming), tone: "blue" },
-    { icon: "fa-circle-check", label: "Completed Services", value: String(stats.completed), tone: "green" },
+    {
+      icon: "fa-calendar-check",
+      label: "Upcoming Bookings",
+      value: String(stats.upcoming),
+      tone: "blue",
+    },
+    {
+      icon: "fa-circle-check",
+      label: "Completed Services",
+      value: String(stats.completed),
+      tone: "green",
+    },
     { icon: "fa-wallet", label: "Total Spent", value: ngn(stats.totalSpent), tone: "amber" },
-    { icon: "fa-gift", label: "Loyalty Points", value: String(stats.loyaltyPoints), tone: "violet" },
+    {
+      icon: "fa-gift",
+      label: "Loyalty Points",
+      value: String(stats.loyaltyPoints),
+      tone: "violet",
+    },
   ];
 
   return (
@@ -35,10 +50,29 @@ function CustomerOverview() {
       <div className="pd-page-head">
         <div>
           <h1>Welcome back, {data.profile?.full_name?.split(" ")[0] ?? "there"} 👋</h1>
-          <p>Here's what's happening with your CleanConnect account.</p>
+          <p>Manage your cleaning and laundry bookings, quotations and payments from here.</p>
         </div>
         <Link to="/customer/book" className="pd-btn pd-btn-primary">
           <i className="fas fa-plus" /> Book a Service
+        </Link>
+      </div>
+
+      <div className="cx-actions">
+        <Link to="/customer/book" className="cx-action">
+          <i className="fas fa-broom" /> Book a Service
+        </Link>
+        <Link
+          to="/customer/quotations"
+          search={{ focus: "request" }}
+          className="cx-action is-primary"
+        >
+          <i className="fas fa-file-signature" /> Request a Quote
+        </Link>
+        <Link to="/customer/quotations" search={{ focus: "requests" }} className="cx-action">
+          <i className="fas fa-file-invoice" /> My Quotations
+        </Link>
+        <Link to="/customer/bookings" className="cx-action">
+          <i className="fas fa-calendar-check" /> My Bookings
         </Link>
       </div>
 
@@ -88,7 +122,9 @@ function CustomerOverview() {
                       {new Date(b.scheduled_for).toLocaleString()} · {b.reference}
                     </em>
                   </div>
-                  <span className={`cd-badge is-${statusTone(b.status)}`}>{STATUS_LABEL[b.status]}</span>
+                  <span className={`cd-badge is-${statusTone(b.status)}`}>
+                    {STATUS_LABEL[b.status]}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -110,7 +146,11 @@ function CustomerOverview() {
             <p>{stats.loyaltyPoints} loyalty points earned</p>
           </div>
           {data.wallet.length === 0 ? (
-            <EmptyState icon="fa-receipt" title="No wallet activity yet" body="Your top-ups and refunds appear here." />
+            <EmptyState
+              icon="fa-receipt"
+              title="No wallet activity yet"
+              body="Your top-ups and refunds appear here."
+            />
           ) : (
             <ul className="cd-list">
               {data.wallet.slice(0, 4).map((t) => (
@@ -167,7 +207,9 @@ function CustomerOverview() {
                     <td>{new Date(b.scheduled_for).toLocaleDateString()}</td>
                     <td>{ngn(Number(b.amount))}</td>
                     <td>
-                      <span className={`cd-badge is-${statusTone(b.status)}`}>{STATUS_LABEL[b.status]}</span>
+                      <span className={`cd-badge is-${statusTone(b.status)}`}>
+                        {STATUS_LABEL[b.status]}
+                      </span>
                     </td>
                   </tr>
                 ))}

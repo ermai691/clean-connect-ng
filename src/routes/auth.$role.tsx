@@ -44,12 +44,39 @@ const COPY: Record<Role, { title: string; sub: string; icon: string; canSignUp: 
   },
 };
 
-function customerBookTarget(redirect: string | undefined) {
-  if (!redirect?.startsWith("/customer/book")) return null;
+function customerReturnTarget(redirect: string | undefined) {
+  if (!redirect) return null;
   const [path, query = ""] = redirect.split("?");
-  if (path !== "/customer/book") return null;
-  const service = new URLSearchParams(query).get("service") ?? undefined;
-  return { service };
+  if (path !== "/customer/book" && path !== "/quote") return null;
+  const params = new URLSearchParams(query);
+  if (path === "/customer/book") {
+    return { kind: "book" as const, service: params.get("service") ?? undefined };
+  }
+  return {
+    kind: "quote" as const,
+    service: params.get("service") ?? undefined,
+    resume: params.get("resume") ?? undefined,
+  };
+}
+
+function goToCustomerDestination(
+  navigate: ReturnType<typeof useNavigate>,
+  redirect: string | undefined,
+) {
+  const target = customerReturnTarget(redirect);
+  if (target?.kind === "book") {
+    navigate({ to: "/customer/book", search: { service: target.service }, replace: true });
+    return;
+  }
+  if (target?.kind === "quote") {
+    navigate({
+      to: "/quote",
+      search: { service: target.service, resume: target.resume === "1" ? "1" : undefined },
+      replace: true,
+    });
+    return;
+  }
+  navigate({ to: "/customer", replace: true });
 }
 
 function isRole(v: string): v is Role {
@@ -101,9 +128,7 @@ function AuthPage() {
     }
     void currentCustomer().then((user) => {
       if (!user) return;
-      const target = customerBookTarget(redirect);
-      if (target) navigate({ to: "/customer/book", search: target, replace: true });
-      else navigate({ to: "/customer", replace: true });
+      goToCustomerDestination(navigate, redirect);
     });
   }, [navigate, redirect, role]);
 
@@ -144,9 +169,7 @@ function AuthPage() {
       else setError(res.error);
       return;
     }
-    const target = customerBookTarget(redirect);
-    if (target) navigate({ to: "/customer/book", search: target, replace: true });
-    else navigate({ to: "/customer", replace: true });
+    goToCustomerDestination(navigate, redirect);
   };
 
   return (

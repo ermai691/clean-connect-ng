@@ -7,6 +7,7 @@ import { useCustomerData, customerStats, markNotificationsRead } from "@/lib/cus
 const NAV = [
   { to: "/customer", icon: "fa-gauge-high", label: "Dashboard", exact: true },
   { to: "/customer/bookings", icon: "fa-calendar-check", label: "My Bookings" },
+  { to: "/quote", icon: "fa-file-signature", label: "Request a Quote" },
   { to: "/customer/quotations", icon: "fa-file-invoice", label: "My Quotations" },
   { to: "/customer/book", icon: "fa-circle-plus", label: "Book a Service" },
   { to: "/customer/messages", icon: "fa-comment-dots", label: "Messages", badge: "messages" },
@@ -189,7 +190,7 @@ export function CustomerShell() {
         <nav className="pd-nav">
           {NAV.map((item) => (
             <Link
-              key={item.to}
+              key={item.label}
               to={item.to}
               className={`pd-nav-item${isActive(item.to, "exact" in item ? item.exact : false) ? " active" : ""}`}
               aria-current={

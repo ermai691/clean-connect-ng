@@ -2011,3 +2011,25 @@ footer a:hover,
 .cd-menu-empty { padding: 14px; font-size: .85rem; color: var(--muted-foreground); margin: 0; }
 .cd-close { display: none; }
 @media (max-width: 1024px) { .cd-close { display: inline-grid; } }
+
+.cx-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 8px 0 22px; }
+.cx-action {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px;
+  padding: 12px; border-radius: 16px; background: #fff; border: 1px solid #e2e8f0;
+  color: #1e3a8a; font-weight: 700; text-align: center;
+}
+.cx-action.is-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+.cx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.cx-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+.cx-card img { width: 100%; height: 140px; object-fit: cover; }
+.cx-card > div { display: grid; gap: 8px; padding: 14px; }
+.cx-card h2, .cx-card h3 { margin: 0; font-size: 1.05rem; }
+.cx-card p { margin: 0; color: #64748b; font-size: 0.9rem; }
+.cx-stepper { display: flex; align-items: center; gap: 10px; }
+.cx-stepper span { flex: 1; }
+.cx-stepper button {
+  width: 36px; height: 36px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-size: 1.2rem;
+}
+@media (max-width: 800px) {
+  .cx-actions { grid-template-columns: 1fr 1fr; }
+}

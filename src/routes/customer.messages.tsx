@@ -29,7 +29,10 @@ function CustomerMessages() {
       <div className="pd-page-head">
         <div>
           <h1>Messages</h1>
-          <p>Chat with your service provider and the CleanConnect team.</p>
+          <p>
+            Message CleanConnect support. Customers do not chat directly with cleaning
+            professionals.
+          </p>
         </div>
       </div>
 
@@ -40,7 +43,7 @@ function CustomerMessages() {
           <EmptyState
             icon="fa-comments"
             title="No messages yet"
-            body="Once you book a service you can chat with your provider right here."
+            body="Send a message to the CleanConnect support team. Your assigned professional is not available to chat here."
           />
         ) : (
           <ul className="cd-chat">
