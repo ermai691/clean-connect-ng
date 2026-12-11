@@ -119,11 +119,21 @@ function CustomerBookings() {
                     <td>
                       <strong>{b.service}</strong>
                       <em className="cd-sub">{b.package ?? b.category}</em>
+                      {b.notes
+                        ?.split("\n")
+                        .filter((line) => line.startsWith("Professional preference:"))
+                        .map((line) => (
+                          <em className="cd-sub" key={line}>
+                            {line}
+                          </em>
+                        ))}
                     </td>
                     <td>{new Date(b.scheduled_for).toLocaleString()}</td>
                     <td>{ngn(Number(b.amount))}</td>
                     <td>
-                      <span className={`cd-badge is-${statusTone(b.status)}`}>{STATUS_LABEL[b.status]}</span>
+                      <span className={`cd-badge is-${statusTone(b.status)}`}>
+                        {STATUS_LABEL[b.status]}
+                      </span>
                     </td>
                     <td>
                       {isUpcoming(b) ? (
@@ -135,8 +145,13 @@ function CustomerBookings() {
                         >
                           {busy === b.id ? "Cancelling…" : "Cancel"}
                         </button>
-                      ) : b.status === "completed" && !data.reviews.some((r) => r.booking_id === b.id) ? (
-                        <button type="button" className="pd-btn pd-btn-ghost" onClick={() => setReviewFor(b)}>
+                      ) : b.status === "completed" &&
+                        !data.reviews.some((r) => r.booking_id === b.id) ? (
+                        <button
+                          type="button"
+                          className="pd-btn pd-btn-ghost"
+                          onClick={() => setReviewFor(b)}
+                        >
                           Leave Review
                         </button>
                       ) : (
@@ -222,7 +237,12 @@ function ReviewDialog({
           <button type="button" className="pd-btn pd-btn-ghost" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="pd-btn pd-btn-primary" disabled={saving} onClick={() => void save()}>
+          <button
+            type="button"
+            className="pd-btn pd-btn-primary"
+            disabled={saving}
+            onClick={() => void save()}
+          >
             {saving ? "Submitting…" : "Submit Review"}
           </button>
         </div>

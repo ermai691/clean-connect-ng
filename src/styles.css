@@ -2013,7 +2013,9 @@ img.home-photo { object-fit: cover; object-position: center 12%; }
 .cd-close { display: none; }
 @media (max-width: 1024px) { .cd-close { display: inline-grid; } }
 
-.cx-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 8px 0 22px; }
+.cx-steps { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.cx-steps span { padding: 6px 10px; border-radius: 999px; background: #e2e8f0; color: #334155; font-size: 0.8rem; font-weight: 700; }
+.cx-steps .is-on { background: #2563eb; color: #fff; }
 .cx-action {
   display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px;
   padding: 12px; border-radius: 16px; background: #fff; border: 1px solid #e2e8f0;

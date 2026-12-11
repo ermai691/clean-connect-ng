@@ -67,7 +67,7 @@ export const SERVICE_CATALOG: CatalogService[] = [
     name: "House Cleaning",
     category: "Home Cleaning",
     icon: "fa-house",
-    price: 15000,
+    price: 10000,
     pricingType: "fixed",
     shortDesc: "Regular top-to-bottom home cleaning by trusted local pros.",
     longDesc:
