@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { consumeAuthLink } from "@/lib/auth-session";
+import { recoveryRole } from "@/lib/auth-recovery";
 
 function NotFoundComponent() {
   return (
@@ -119,24 +120,36 @@ function AuthLinkBridge() {
     if (path.startsWith("/reset-password")) return;
 
     const hash = window.location.hash.replace(/^#/, "");
+    const searchParams = new URLSearchParams(window.location.search);
     const hashParams = new URLSearchParams(hash);
-    const type = hashParams.get("type") || new URLSearchParams(window.location.search).get("type");
-    const hadCode = window.location.search.includes("code=");
-    const hasLink = hash.includes("access_token") || hadCode || hash.includes("error");
+    const type = hashParams.get("type") || searchParams.get("type");
+    const role = recoveryRole(searchParams.get("role"));
+    const hadCode = searchParams.has("code") || searchParams.has("token_hash");
+    const hasLink =
+      hash.includes("access_token") ||
+      hadCode ||
+      hash.includes("error") ||
+      searchParams.has("error");
     if (!hasLink) return;
 
     void consumeAuthLink().then((result) => {
-      if (result.error) {
-        sessionStorage.setItem("cc_auth_link_error", result.error);
+      const recoveryLink = type === "recovery" || (type == null && hadCode);
+      if (result.error || (recoveryLink && !result.session)) {
+        sessionStorage.setItem(
+          "cc_auth_link_error",
+          result.error ?? "This reset link is invalid or expired.",
+        );
+        if (recoveryLink) {
+          navigate({ to: "/reset-password", search: { role }, replace: true });
+          return;
+        }
         if (!path.startsWith("/auth/") && !path.startsWith("/reset-password")) {
           navigate({ to: "/auth/$role", params: { role: "customer" }, replace: true });
         }
         return;
       }
-      const recoveryLink =
-        type === "recovery" || (type == null && (hash.includes("access_token") || hadCode));
-      if (result.session && recoveryLink && !path.startsWith("/reset-password")) {
-        navigate({ to: "/reset-password", search: { role: "customer" }, replace: true });
+      if (result.session && recoveryLink) {
+        navigate({ to: "/reset-password", search: { role }, replace: true });
         return;
       }
       if (

@@ -1,48 +1,56 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestUrl } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { passwordResetRedirect } from "@/lib/auth-recovery";
+
+const recentResets = new Map<string, number>();
 
 /**
- * Sends a real password-reset email to the configured CleanConnect administrator.
- *
- * - The allowed admin address lives in the server-only ADMIN_EMAIL secret.
- * - The admin auth account is provisioned on first request (no public admin sign-up).
- * - Any other address returns the same generic response (no account enumeration).
- * - No password is ever generated, returned or stored in the frontend.
+ * Sends one password-recovery email to an existing administrator.
+ * Does not create accounts or grant the admin role.
+ * Every caller receives the same response so the form cannot be used to
+ * discover whether an address is an administrator.
  */
 export const requestAdminPasswordSetup = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ email: z.string().email() }).parse(input))
   .handler(async ({ data }) => {
-    const adminEmail = process.env["ADMIN_EMAIL"]?.trim().toLowerCase();
-    const email = data.email.trim().toLowerCase();
     const generic = { ok: true as const };
-
-    if (!adminEmail || email !== adminEmail) return generic;
+    const email = data.email.trim().toLowerCase();
+    const now = Date.now();
+    const previous = recentResets.get(email) ?? 0;
+    if (now - previous < 60_000) return generic;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Find or create the administrator auth account.
     let userId: string | null = null;
-    const { data: list } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 });
-    userId = list?.users.find((u) => u.email?.toLowerCase() === email)?.id ?? null;
-
-    if (!userId) {
-      const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
-        email,
-        email_confirm: true,
-        user_metadata: { full_name: "CleanConnect Admin" },
+    let banned = false;
+    for (let page = 1; page <= 10; page += 1) {
+      const { data: list, error } = await supabaseAdmin.auth.admin.listUsers({
+        page,
+        perPage: 200,
       });
-      if (error || !created.user) return generic;
-      userId = created.user.id;
+      if (error || !list?.users.length) break;
+      const match = list.users.find((user) => user.email?.toLowerCase() === email);
+      if (match) {
+        userId = match.id;
+        banned = Boolean(match.banned_until && new Date(match.banned_until).getTime() > now);
+        break;
+      }
+      if (list.users.length < 200) break;
     }
 
-    await supabaseAdmin
-      .from("user_roles")
-      .upsert({ user_id: userId, role: "admin" }, { onConflict: "user_id,role" });
+    if (!userId || banned) return generic;
 
-    const origin = new URL(getRequestUrl()).origin;
+    const { data: roleRow } = await supabaseAdmin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .eq("role", "admin")
+      .maybeSingle();
+    if (!roleRow) return generic;
+
+    recentResets.set(email, now);
     await supabaseAdmin.auth.resetPasswordForEmail(email, {
-      redirectTo: `${origin}/reset-password`,
+      redirectTo: passwordResetRedirect("admin"),
     });
 
     return generic;

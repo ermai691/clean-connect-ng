@@ -59,7 +59,9 @@ function ResetPassword() {
     e.preventDefault();
     setError("");
     if (score < 5) {
-      return setError("Password must be 8+ characters with upper, lower, number and special character.");
+      return setError(
+        "Password must be 8+ characters with upper, lower, number and special character.",
+      );
     }
     if (pw !== confirm) return setError("Passwords do not match.");
 
@@ -76,15 +78,20 @@ function ResetPassword() {
           return setError(res.error);
         }
         await signOutAdmin();
+        setDone("admin");
       } else {
+        const { data: auth } = await supabase.auth.getUser();
+        const { data: isAdmin } = auth.user
+          ? await supabase.rpc("has_role", { _user_id: auth.user.id, _role: "admin" })
+          : { data: false };
         const { error: updateError } = await supabase.auth.updateUser({ password: pw });
         if (updateError) {
           setBusy(false);
           return setError(updateError.message);
         }
         await supabase.auth.signOut();
+        setDone(isAdmin ? "admin" : role);
       }
-      setDone(role);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update password.");
     } finally {
@@ -140,7 +147,14 @@ function ResetPassword() {
             <p className="sub">
               This reset link is invalid or has expired. This usually happens when:
             </p>
-            <ul style={{ textAlign: "left", color: "var(--muted-foreground)", fontSize: "0.95rem", marginBottom: "1.25rem" }}>
+            <ul
+              style={{
+                textAlign: "left",
+                color: "var(--muted-foreground)",
+                fontSize: "0.95rem",
+                marginBottom: "1.25rem",
+              }}
+            >
               <li>The link was already used</li>
               <li>The link is older than about 1 hour</li>
               <li>You opened the link in a different browser than the one you requested from</li>
