@@ -57,11 +57,10 @@ function ForgotPassword() {
         redirectTo: passwordResetRedirect(role),
       });
       if (resetError) {
-        // Still show success UI to avoid account enumeration, but log for debugging
-        console.warn("[forgot-password]", resetError.message);
+        console.warn("[forgot-password] reset email was not accepted");
       }
-    } catch (err) {
-      console.warn("[forgot-password]", err);
+    } catch {
+      console.warn("[forgot-password] reset email was not accepted");
     }
     setBusy(false);
     setSent(true);
