@@ -1,36 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
-import {
-  RECOVERY_LIMIT_WINDOW_MS,
-  passwordResetRedirect,
-  recoveryIsLimited,
-  recoverySubjectHash,
-  safeAuthDiagnostic,
-} from "@/lib/auth-recovery";
+import { passwordResetRedirect, safeAuthDiagnostic } from "@/lib/auth-recovery";
 
 type LimitError = { code?: string; name?: string; status?: number } | null;
-type LimitClient = {
-  from(table: "auth_recovery_limits"): {
-    select(
-      columns: "id",
-      options: { count: "exact"; head: true },
-    ): {
-      eq(
-        column: "subject_hash",
-        value: string,
-      ): {
-        gte(
-          column: "created_at",
-          value: string,
-        ): Promise<{ count: number | null; error: LimitError }>;
-      };
-    };
-    insert(values: { subject_hash: string }): Promise<{ error: LimitError }>;
-  };
+type ClaimClient = {
+  rpc(
+    fn: "claim_auth_recovery_attempt",
+    args: { email_hash: string; network_hash: string },
+  ): Promise<{ data: boolean | null; error: LimitError }>;
 };
-
-const memoryResets = new Map<string, number[]>();
 
 function clientAddress() {
   const direct = getRequestHeader("x-nf-client-connection-ip");
@@ -39,66 +18,53 @@ function clientAddress() {
   return forwarded?.split(",")[0]?.trim() || null;
 }
 
-function memoryLimited(hash: string, now: number) {
-  const recent = (memoryResets.get(hash) ?? []).filter((at) => now - at < RECOVERY_LIMIT_WINDOW_MS);
-  memoryResets.set(hash, recent);
-  return recoveryIsLimited(recent.length);
-}
-
-function memoryRecord(hash: string, now: number) {
-  const recent = memoryResets.get(hash) ?? [];
-  recent.push(now);
-  memoryResets.set(hash, recent);
-}
-
 /**
  * Sends one password-recovery email to an existing administrator.
  * Does not create accounts or grant the admin role.
  * Every caller receives the same response.
+ * If the durable limit cannot be claimed, no email is sent.
  */
 export const requestAdminPasswordSetup = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ email: z.string().email() }).parse(input))
   .handler(async ({ data }) => {
     const generic = { ok: true as const };
+    const { recoveryLimitSecret, recoverySendAllowed, recoverySubjectMac } =
+      await import("@/lib/auth-recovery.server");
+    const secret = recoveryLimitSecret();
+    if (!secret) {
+      console.error("[admin-recovery] rate limit secret is not configured");
+      return generic;
+    }
+
     const email = data.email.trim().toLowerCase();
-    const now = Date.now();
-    const since = new Date(now - RECOVERY_LIMIT_WINDOW_MS).toISOString();
-    const subjects = [recoverySubjectHash(`email:${email}`)];
     const address = clientAddress();
-    if (address) subjects.push(recoverySubjectHash(`ip:${address}`));
+    const emailMac = recoverySubjectMac(secret, `email:${email}`);
+    const networkMac = address ? recoverySubjectMac(secret, `ip:${address}`) : "";
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const limits = (supabaseAdmin as unknown as LimitClient).from("auth_recovery_limits");
-    let durable = true;
-
-    for (const subject of subjects) {
-      const { count, error } = await limits
-        .select("id", { count: "exact", head: true })
-        .eq("subject_hash", subject)
-        .gte("created_at", since);
-      if (error) {
-        durable = false;
-        console.error("[admin-recovery] durable rate limit unavailable", safeAuthDiagnostic(error));
-        break;
+    const claim = await (supabaseAdmin as unknown as ClaimClient).rpc(
+      "claim_auth_recovery_attempt",
+      {
+        email_hash: emailMac,
+        network_hash: networkMac,
+      },
+    );
+    const allowed = recoverySendAllowed({
+      configured: true,
+      claimError: Boolean(claim.error) || claim.data == null,
+      allowed: claim.data === true,
+    });
+    if (!allowed) {
+      if (claim.error) {
+        console.error(
+          "[admin-recovery] durable rate limit unavailable",
+          safeAuthDiagnostic(claim.error),
+        );
       }
-      if (recoveryIsLimited(count ?? 0)) return generic;
+      return generic;
     }
 
-    if (!durable) {
-      if (subjects.some((subject) => memoryLimited(subject, now))) return generic;
-      subjects.forEach((subject) => memoryRecord(subject, now));
-    } else {
-      for (const subject of subjects) {
-        const { error } = await limits.insert({ subject_hash: subject });
-        if (error) {
-          console.error(
-            "[admin-recovery] durable rate limit was not recorded",
-            safeAuthDiagnostic(error),
-          );
-        }
-      }
-    }
-
+    const now = Date.now();
     let userId: string | null = null;
     let banned = false;
     for (let page = 1; page <= 10; page += 1) {
