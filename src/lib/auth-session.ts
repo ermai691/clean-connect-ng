@@ -38,6 +38,24 @@ async function consumeAuthLinkOnce(): Promise<AuthLinkResult> {
     };
   }
 
+  const tokenHash = url.searchParams.get("token_hash");
+  const otpType = url.searchParams.get("type");
+  if (tokenHash && otpType) {
+    const { data, error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: otpType as "recovery" | "signup" | "invite" | "magiclink" | "email_change" | "email",
+    });
+    url.searchParams.delete("token_hash");
+    url.searchParams.delete("type");
+    window.history.replaceState({}, document.title, url.pathname + url.search);
+    if (!error && data.session) return { session: true, type: otpType, error: null };
+    return {
+      session: false,
+      type: otpType,
+      error: error?.message ?? "This email link is invalid or expired.",
+    };
+  }
+
   const code = url.searchParams.get("code");
   if (code) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);

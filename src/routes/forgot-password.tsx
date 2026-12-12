@@ -4,6 +4,7 @@ import { z } from "zod";
 import { type Role } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { requestAdminPasswordSetup } from "@/lib/admin-auth.functions";
+import { passwordResetRedirect } from "@/lib/auth-recovery";
 import logoMark from "@/assets/cleanconnect-mark.png.asset.json";
 
 const searchSchema = z.object({
@@ -42,15 +43,7 @@ function ForgotPassword() {
       try {
         await requestAdminPasswordSetup({ data: { email } });
       } catch {
-        /* generic response — no account enumeration */
-      }
-      // Also send the standard Supabase reset so the same /reset-password page works
-      try {
-        await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/reset-password?role=admin`,
-        });
-      } catch {
-        /* ignore */
+        /* Same response for every address. */
       }
       setBusy(false);
       setSent(true);
@@ -61,14 +54,13 @@ function ForgotPassword() {
     setBusy(true);
     try {
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password?role=${role}`,
+        redirectTo: passwordResetRedirect(role),
       });
       if (resetError) {
-        // Still show success UI to avoid account enumeration, but log for debugging
-        console.warn("[forgot-password]", resetError.message);
+        console.warn("[forgot-password] reset email was not accepted");
       }
-    } catch (err) {
-      console.warn("[forgot-password]", err);
+    } catch {
+      console.warn("[forgot-password] reset email was not accepted");
     }
     setBusy(false);
     setSent(true);
@@ -94,7 +86,8 @@ function ForgotPassword() {
                   : "Forgot Your Password?"}
             </h1>
             <p className="sub">
-              Enter your registered email address and we'll send a secure link to create a new password.
+              Enter your registered email address and we'll send a secure link to create a new
+              password.
             </p>
             <form onSubmit={onSubmit}>
               <div className="field">
@@ -131,8 +124,8 @@ function ForgotPassword() {
           <>
             <h1>Check your inbox</h1>
             <p className="sub">
-              If an account exists with that email, a password-reset link is on its way.
-              Open the link on this same device/browser to choose a new password.
+              If an account exists with that email, a password-reset link is on its way. Open the
+              link on this same device/browser to choose a new password.
             </p>
             <p className="sub" style={{ fontSize: "0.9rem", marginTop: "0.75rem" }}>
               The link expires after about 1 hour. If you don't see the email, check spam/junk.
