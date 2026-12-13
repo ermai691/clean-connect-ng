@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ensureCustomerRecords, type CustomerProfile } from "@/lib/customer-auth";
 
-
 export type BookingStatus =
   | "pending"
   | "confirmed"
@@ -112,7 +111,7 @@ const EMPTY: CustomerData = {
 };
 
 export const STATUS_LABEL: Record<BookingStatus, string> = {
-  pending: "Pending",
+  pending: "Awaiting confirmation",
   confirmed: "Confirmed",
   provider_assigned: "Provider Assigned",
   accepted: "Accepted",
@@ -167,17 +166,41 @@ export function useCustomerData() {
       const [profile, bookings, payments, wallet, reviews, messages, notifications, addresses] =
         await Promise.all([
           supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
-          supabase.from("bookings").select("*").eq("customer_id", uid).order("scheduled_for", { ascending: true }),
-          supabase.from("payments").select("*").eq("customer_id", uid).order("created_at", { ascending: false }),
-          supabase.from("wallet_transactions").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
-          supabase.from("reviews").select("*").eq("customer_id", uid).order("created_at", { ascending: false }),
+          supabase
+            .from("bookings")
+            .select("*")
+            .eq("customer_id", uid)
+            .order("scheduled_for", { ascending: true }),
+          supabase
+            .from("payments")
+            .select("*")
+            .eq("customer_id", uid)
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("wallet_transactions")
+            .select("*")
+            .eq("user_id", uid)
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("reviews")
+            .select("*")
+            .eq("customer_id", uid)
+            .order("created_at", { ascending: false }),
           supabase
             .from("messages")
             .select("*")
             .or(`sender_id.eq.${uid},recipient_id.eq.${uid}`)
             .order("created_at", { ascending: false }),
-          supabase.from("notifications").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
-          supabase.from("addresses").select("*").eq("user_id", uid).order("created_at", { ascending: true }),
+          supabase
+            .from("notifications")
+            .select("*")
+            .eq("user_id", uid)
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("addresses")
+            .select("*")
+            .eq("user_id", uid)
+            .order("created_at", { ascending: true }),
         ]);
 
       // A brand-new customer may not have a profile row yet — create it, never crash.
@@ -210,15 +233,26 @@ export function useCustomerData() {
     if (!userId) return;
     const channel = supabase
       .channel(`${topicRef.current}-${userId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "bookings" }, () => void load())
-      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => void load())
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => void load())
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bookings" },
+        () => void load(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "messages" },
+        () => void load(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "notifications" },
+        () => void load(),
+      )
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);
     };
   }, [userId, load]);
-
 
   return { userId, data, loading, error, reload: load };
 }
@@ -227,7 +261,9 @@ export function useCustomerData() {
 
 export function customerStats(d: CustomerData) {
   const completed = d.bookings.filter((b) => b.status === "completed");
-  const spent = d.payments.filter((p) => p.status === "successful").reduce((t, p) => t + Number(p.amount), 0);
+  const spent = d.payments
+    .filter((p) => p.status === "successful")
+    .reduce((t, p) => t + Number(p.amount), 0);
   return {
     upcoming: d.bookings.filter(isUpcoming).length,
     completed: completed.length,
@@ -276,7 +312,8 @@ export async function createBookingRecord(input: {
     .select()
     .single();
 
-  if (error || !booking) return { ok: false as const, error: error?.message ?? "Could not create booking." };
+  if (error || !booking)
+    return { ok: false as const, error: error?.message ?? "Could not create booking." };
 
   await supabase.from("payments").insert({
     booking_id: booking.id,
@@ -376,7 +413,9 @@ export async function sendSupportMessage(body: string) {
   const uid = auth.user?.id;
   if (!uid) return { ok: false as const, error: "Not signed in." };
   // Support conversation: stored against the customer until an agent replies.
-  const { error } = await supabase.from("messages").insert({ sender_id: uid, recipient_id: uid, body });
+  const { error } = await supabase
+    .from("messages")
+    .insert({ sender_id: uid, recipient_id: uid, body });
   return error ? { ok: false as const, error: error.message } : { ok: true as const };
 }
 
