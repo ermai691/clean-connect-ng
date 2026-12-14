@@ -13,8 +13,7 @@ export const SERVICE_IMAGES: Record<string, string> = {
   laundry:
     "https://images.unsplash.com/photo-1610557892470-55d9e80c0bce?auto=format&fit=crop&w=1200&q=70",
   office: "/office-cleaning.png",
-  postcon:
-    "https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1200&q=70",
+  postcon: "/post-construction.jpg",
   postreno:
     "https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=1200&q=70",
   fumigation:
