@@ -178,13 +178,23 @@ export function AdminQuotations() {
                 value={selected.status}
                 onChange={async (e) => {
                   const status = e.target.value as QuotationStatus;
+                  if (status === "accepted" || status === "converted") {
+                    setError(
+                      "Only the customer can accept a quotation and convert it to a booking.",
+                    );
+                    return;
+                  }
                   const res = await setRequestStatus(selected.id, status);
                   if (!res.ok) setError(res.error);
                   else await load();
                 }}
               >
                 {STATUSES.map((status) => (
-                  <option key={status} value={status}>
+                  <option
+                    key={status}
+                    value={status}
+                    disabled={status === "accepted" || status === "converted"}
+                  >
                     {QUOTE_STATUS_LABEL[status]}
                   </option>
                 ))}

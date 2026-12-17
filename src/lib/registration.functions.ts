@@ -312,16 +312,27 @@ export const reviewProviderApplication = createServerFn({ method: "POST" })
 
     const { data: application, error: readError } = await admin
       .from("provider_applications")
-      .select("id, user_id")
+      .select("id, user_id, status")
       .eq("id", data.applicationId)
       .maybeSingle();
     if (readError || !application) return { ok: false as const, error: "Application not found." };
+
+    if (
+      application.status === "approved" &&
+      data.status !== "approved" &&
+      data.status !== "rejected"
+    ) {
+      return {
+        ok: false as const,
+        error: "An approved provider cannot be moved back into review.",
+      };
+    }
 
     const { error: updateError } = await admin
       .from("provider_applications")
       .update({
         status: data.status,
-        review_note: data.note ?? null,
+        ...(data.note ? { review_note: data.note } : {}),
         updated_at: new Date().toISOString(),
       })
       .eq("id", application.id);
@@ -336,12 +347,17 @@ export const reviewProviderApplication = createServerFn({ method: "POST" })
         );
       if (roleError)
         return { ok: false as const, error: "Approved, but the provider role could not be saved." };
-    } else {
-      await admin
+    } else if (data.status === "rejected") {
+      const { error: roleError } = await admin
         .from("user_roles")
         .delete()
         .eq("user_id", application.user_id)
         .eq("role", "provider");
+      if (roleError)
+        return {
+          ok: false as const,
+          error: "Rejected, but the provider role could not be removed.",
+        };
     }
 
     return { ok: true as const };

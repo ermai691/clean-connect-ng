@@ -13,7 +13,6 @@ import {
   selectCategoryBreakdown,
   selectMonthlyBookings,
   selectMonthlyRevenue,
-  setProviderStatus,
   usePlatformData,
   type Booking,
 } from "@/lib/platform-data";
@@ -205,7 +204,6 @@ function AdminDashboard() {
     navigate({ to: "/auth/$role", params: { role: "admin" }, replace: true });
   };
 
-  const pendingProviders = data.providers.filter((p) => p.status === "pending");
   const q = query.trim().toLowerCase();
   const bookings = q
     ? data.bookings.filter((b) =>
@@ -611,61 +609,6 @@ function AdminDashboard() {
                 </article>
 
                 <AdminProviderApplications />
-
-                <article className="pd-card pd-animate">
-                  <header className="pd-card-head">
-                    <h2>
-                      <i className="fas fa-user-clock" /> Provider Requests
-                    </h2>
-                    <span className="pd-tag">{pendingProviders.length}</span>
-                  </header>
-                  {pendingProviders.length === 0 ? (
-                    <EmptyState
-                      icon="fa-user-tie"
-                      title="No pending provider applications."
-                      body="Applications will appear here when professionals register."
-                    />
-                  ) : (
-                    <ul className="ad-requests">
-                      {pendingProviders.map((p) => (
-                        <li key={p.id}>
-                          <span className="pd-avatar" aria-hidden="true">
-                            <i className="fas fa-user-tie" />
-                          </span>
-                          <div>
-                            <strong>{p.name}</strong>
-                            <em>
-                              {p.services.length ? p.services.join(", ") : "Cleaning services"}
-                              {p.location ? ` · ${p.location}` : ""}
-                            </em>
-                            <em>
-                              {p.rating ? `${p.rating.toFixed(1)}★` : "No rating yet"} ·{" "}
-                              {p.verified ? "Verified" : "Awaiting verification"}
-                            </em>
-                          </div>
-                          <div className="ad-req-actions">
-                            <button
-                              type="button"
-                              className="ad-btn ok"
-                              onClick={() => setProviderStatus(p.id, "approved")}
-                              aria-label={`Approve ${p.name}`}
-                            >
-                              Approve
-                            </button>
-                            <button
-                              type="button"
-                              className="ad-btn bad"
-                              onClick={() => setProviderStatus(p.id, "rejected")}
-                              aria-label={`Reject ${p.name}`}
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </article>
               </section>
 
               {/* Reviews + activity */}
