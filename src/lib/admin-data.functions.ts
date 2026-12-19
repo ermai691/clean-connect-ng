@@ -3,11 +3,11 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import {
   BOOKING_STATUSES,
-  allowedBookingTransitions,
   buildAdminOverview,
   customerIds,
+  approvedProviderIds,
+  bookingTransitionError,
   presentBookings,
-  providerIds,
   type AddressRow,
   type ApplicationRow,
   type BookingRow,
@@ -40,6 +40,9 @@ async function requireAdmin() {
   return { ok: true as const, admin };
 }
 
+const PAGE_SIZE = 500;
+const MAX_ROWS = 5000;
+
 async function pages<T>(
   load: (
     from: number,
@@ -47,13 +50,18 @@ async function pages<T>(
   ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
 ) {
   const rows: T[] = [];
-  for (let from = 0; from < 5000; from += 500) {
-    const { data, error } = await load(from, from + 499);
+  for (let from = 0; from < MAX_ROWS; from += PAGE_SIZE) {
+    const { data, error } = await load(from, from + PAGE_SIZE - 1);
     if (error) return { rows, error: error.message };
-    rows.push(...(data ?? []));
-    if (!data || data.length < 500) return { rows, error: null as string | null };
+    const batch = data ?? [];
+    rows.push(...batch);
+    if (batch.length < PAGE_SIZE) return { rows, error: null as string | null };
   }
-  return { rows, error: null as string | null };
+  return {
+    rows: [] as T[],
+    error:
+      "There are too many records to return a complete result. No partial totals were returned.",
+  };
 }
 
 function servicesOf(details: unknown) {
@@ -75,11 +83,18 @@ async function loadRecords(admin: Awaited<ReturnType<typeof database>>) {
     reviewsResult,
     addressesResult,
   ] = await Promise.all([
-    pages((from, to) => admin.from("user_roles").select("user_id, role").range(from, to)),
+    pages((from, to) =>
+      admin
+        .from("user_roles")
+        .select("id, user_id, role")
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
     pages((from, to) =>
       admin
         .from("profiles")
         .select("id, full_name, email, phone, city, state, created_at")
+        .order("id", { ascending: true })
         .range(from, to),
     ),
     pages((from, to) =>
@@ -88,23 +103,43 @@ async function loadRecords(admin: Awaited<ReturnType<typeof database>>) {
         .select(
           "id, reference, customer_id, provider_id, service, category, package, amount, scheduled_for, address, notes, status, created_at",
         )
+        .order("id", { ascending: true })
         .range(from, to),
     ),
     pages((from, to) =>
-      admin.from("payments").select("amount, status, created_at").range(from, to),
+      admin
+        .from("payments")
+        .select("id, amount, status, created_at")
+        .order("id", { ascending: true })
+        .range(from, to),
     ),
     pages((from, to) =>
       admin
         .from("quotation_requests")
         .select("id, reference, customer_id, customer_name, service_name, status, created_at")
+        .order("id", { ascending: true })
         .range(from, to),
     ),
     pages((from, to) =>
-      admin.from("provider_applications").select("user_id, status, details").range(from, to),
+      admin
+        .from("provider_applications")
+        .select("id, user_id, status, details")
+        .order("id", { ascending: true })
+        .range(from, to),
     ),
-    pages((from, to) => admin.from("reviews").select("provider_id, rating").range(from, to)),
     pages((from, to) =>
-      admin.from("addresses").select("user_id, label, street, city, state").range(from, to),
+      admin
+        .from("reviews")
+        .select("id, provider_id, rating")
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    pages((from, to) =>
+      admin
+        .from("addresses")
+        .select("id, user_id, label, street, city, state")
+        .order("id", { ascending: true })
+        .range(from, to),
     ),
   ]);
   const failed = [
@@ -117,8 +152,14 @@ async function loadRecords(admin: Awaited<ReturnType<typeof database>>) {
     reviewsResult,
     addressesResult,
   ].find((result) => result.error);
-  if (failed?.error)
-    return { ok: false as const, error: "The dashboard records could not be loaded." };
+  if (failed?.error) {
+    return {
+      ok: false as const,
+      error: failed.error.includes("too many records")
+        ? failed.error
+        : "The dashboard records could not be loaded.",
+    };
+  }
 
   const roles: RoleRow[] = rolesResult.rows.map((row) => ({ userId: row.user_id, role: row.role }));
   const profiles: ProfileRow[] = profilesResult.rows.map((row) => ({
@@ -149,6 +190,7 @@ async function loadRecords(admin: Awaited<ReturnType<typeof database>>) {
     amount: Number(row.amount) || 0,
     status: row.status,
     createdAt: row.created_at,
+    verified: false,
   }));
   const quotations: QuoteRow[] = quotesResult.rows.map((row) => ({
     id: row.id,
@@ -188,9 +230,66 @@ async function loadRecords(admin: Awaited<ReturnType<typeof database>>) {
   };
 }
 
+function snapshotOverview(value: unknown) {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const months = Array.isArray(row.monthlyBookings) ? row.monthlyBookings.map(Number) : [];
+  const revenueMonths = Array.isArray(row.monthlyRevenue) ? row.monthlyRevenue.map(Number) : [];
+  if (months.length !== 12 || revenueMonths.length !== 12) return null;
+  return {
+    customers: Number(row.customers) || 0,
+    approvedProviders: Number(row.approvedProviders) || 0,
+    pendingApplications: Number(row.pendingApplications) || 0,
+    bookings: Number(row.bookings) || 0,
+    pendingBookings: Number(row.pendingBookings) || 0,
+    confirmedBookings: Number(row.confirmedBookings) || 0,
+    inProgressBookings: Number(row.inProgressBookings) || 0,
+    completedBookings: Number(row.completedBookings) || 0,
+    cancelledBookings: Number(row.cancelledBookings) || 0,
+    pendingQuotations: Number(row.pendingQuotations) || 0,
+    quotationsSent: Number(row.quotationsSent) || 0,
+    acceptedQuotations: Number(row.acceptedQuotations) || 0,
+    successfulPayments: Number(row.successfulPayments) || 0,
+    revenue: Number(row.revenue) || 0,
+    monthlyBookings: months,
+    monthlyRevenue: revenueMonths,
+    monthLabels: [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ],
+    statusCounts: (row.statusCounts ?? {}) as Record<string, number>,
+    categories: Array.isArray(row.categories) ? row.categories : [],
+    recentBookings: Array.isArray(row.recentBookings) ? row.recentBookings : [],
+    recentQuotations: Array.isArray(row.recentQuotations) ? row.recentQuotations : [],
+  };
+}
+
 export const loadAdminOverview = createServerFn({ method: "GET" }).handler(async () => {
   const gate = await requireAdmin();
   if (!gate.ok) return { ok: false as const, error: gate.error };
+  const snapshot = await (
+    gate.admin as unknown as {
+      rpc: (fn: string) => Promise<{ data: unknown; error: { message: string } | null }>;
+    }
+  ).rpc("admin_dashboard_snapshot");
+  if (!snapshot.error) {
+    const overview = snapshotOverview(snapshot.data);
+    if (overview) return { ok: true as const, overview };
+    return { ok: false as const, error: "The dashboard totals could not be read." };
+  }
+  if (!/admin_dashboard_snapshot/i.test(snapshot.error.message)) {
+    return { ok: false as const, error: "The dashboard totals could not be read." };
+  }
   const records = await loadRecords(gate.admin);
   if (!records.ok) return records;
   return {
@@ -225,23 +324,57 @@ export const loadAdminBookings = createServerFn({ method: "GET" }).handler(async
 
 export const updateAdminBookingStatus = createServerFn({ method: "POST" })
   .inputValidator((input) =>
-    z.object({ bookingId: z.string().uuid(), status: z.enum(BOOKING_STATUSES) }).parse(input),
+    z
+      .object({
+        bookingId: z.string().uuid(),
+        status: z.enum(BOOKING_STATUSES),
+        providerId: z.string().uuid().optional(),
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     const gate = await requireAdmin();
     if (!gate.ok) return gate;
     const current = await gate.admin
       .from("bookings")
-      .select("status")
+      .select("status, provider_id")
       .eq("id", data.bookingId)
       .maybeSingle();
     if (current.error || !current.data) return { ok: false as const, error: "Booking not found." };
-    if (!allowedBookingTransitions(current.data.status).includes(data.status)) {
-      return { ok: false as const, error: "That status change is not allowed." };
+    const providerId =
+      data.status === "provider_assigned"
+        ? (data.providerId ?? current.data.provider_id)
+        : (current.data.provider_id ?? data.providerId ?? null);
+    if (data.status === "provider_assigned" && providerId) {
+      const [role, application] = await Promise.all([
+        gate.admin
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", providerId)
+          .eq("role", "provider")
+          .maybeSingle(),
+        gate.admin
+          .from("provider_applications")
+          .select("status")
+          .eq("user_id", providerId)
+          .eq("status", "approved")
+          .maybeSingle(),
+      ]);
+      if (role.error || application.error || !role.data || !application.data) {
+        return { ok: false as const, error: "That provider is not approved." };
+      }
     }
+    const transitionError = bookingTransitionError(current.data.status, data.status, {
+      providerId,
+      paymentVerified: false,
+    });
+    if (transitionError) return { ok: false as const, error: transitionError };
     const updated = await gate.admin
       .from("bookings")
-      .update({ status: data.status })
+      .update({
+        status: data.status,
+        ...(data.status === "provider_assigned" ? { provider_id: providerId } : {}),
+      })
       .eq("id", data.bookingId);
     if (updated.error)
       return { ok: false as const, error: "The booking status could not be saved." };
@@ -297,7 +430,7 @@ export const loadAdminProviders = createServerFn({ method: "GET" }).handler(asyn
   if (!records.ok) return { ok: false as const, error: records.error, providers: [] };
   return {
     ok: true as const,
-    providers: providerIds(records.roles).map((id) => {
+    providers: approvedProviderIds(records.roles, records.applications).map((id) => {
       const profile = records.profiles.find((item) => item.id === id);
       const application = records.applications.find(
         (item) => item.userId === id && item.status === "approved",

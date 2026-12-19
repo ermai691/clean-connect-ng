@@ -310,54 +310,27 @@ export const reviewProviderApplication = createServerFn({ method: "POST" })
       return { ok: false as const, error: "Administrator access required." };
     }
 
-    const { data: application, error: readError } = await admin
-      .from("provider_applications")
-      .select("id, user_id, status")
-      .eq("id", data.applicationId)
-      .maybeSingle();
-    if (readError || !application) return { ok: false as const, error: "Application not found." };
-
-    if (
-      application.status === "approved" &&
-      data.status !== "approved" &&
-      data.status !== "rejected"
-    ) {
-      return {
-        ok: false as const,
-        error: "An approved provider cannot be moved back into review.",
-      };
-    }
-
-    const { error: updateError } = await admin
-      .from("provider_applications")
-      .update({
-        status: data.status,
-        ...(data.note ? { review_note: data.note } : {}),
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", application.id);
-    if (updateError) return { ok: false as const, error: updateError.message };
-
-    if (data.status === "approved") {
-      const { error: roleError } = await admin
-        .from("user_roles")
-        .upsert(
-          { user_id: application.user_id, role: "provider" },
-          { onConflict: "user_id,role", ignoreDuplicates: true },
-        );
-      if (roleError)
-        return { ok: false as const, error: "Approved, but the provider role could not be saved." };
-    } else if (data.status === "rejected") {
-      const { error: roleError } = await admin
-        .from("user_roles")
-        .delete()
-        .eq("user_id", application.user_id)
-        .eq("role", "provider");
-      if (roleError)
+    const { error: reviewError } = await (
+      admin as unknown as {
+        rpc: (
+          fn: string,
+          args: Record<string, string>,
+        ) => Promise<{ error: { message: string } | null }>;
+      }
+    ).rpc("review_provider_application", {
+      p_application_id: data.applicationId,
+      p_status: data.status,
+      p_note: data.note ?? "",
+      p_admin_id: caller.id,
+    });
+    if (reviewError) {
+      if (/review_provider_application/i.test(reviewError.message)) {
         return {
           ok: false as const,
-          error: "Rejected, but the provider role could not be removed.",
+          error: "Apply the provider approval migration before reviewing applications.",
         };
+      }
+      return { ok: false as const, error: reviewError.message };
     }
 
     return { ok: true as const };

@@ -95,8 +95,8 @@ export function AdminOverview() {
         ["Pending quotations", stats.pendingQuotations],
         ["Quotations sent", stats.quotationsSent],
         ["Accepted quotations", stats.acceptedQuotations],
-        ["Successful payments", stats.successfulPayments],
-        ["Revenue received", money(stats.revenue)],
+        ["Verified payments", stats.successfulPayments],
+        ["Verified revenue", money(stats.revenue)],
       ]
     : [];
 
@@ -106,6 +106,10 @@ export function AdminOverview() {
       <Notice error={error} loading={loading} />
       {stats && (
         <>
+          <p className="ad-note">
+            Verified revenue stays at zero until a payment-provider webhook is connected. A payment
+            row marked successful by a customer is not counted.
+          </p>
           <section className="pd-stats">
             {cards.map(([label, value]) => (
               <article className="pd-card pd-stat" key={String(label)}>

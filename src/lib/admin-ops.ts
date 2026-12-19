@@ -69,7 +69,71 @@ export type BookingRow = {
   status: string;
   createdAt: string;
 };
-export type PaymentRow = { amount: number; status: string; createdAt: string };
+export const BUSINESS_TIME_ZONE = "Africa/Lagos";
+
+export type BookingTransitionContext = {
+  providerId: string | null;
+  paymentVerified: boolean;
+};
+
+export function bookingTransitionError(
+  current: string,
+  next: string,
+  context: BookingTransitionContext,
+): string | null {
+  if (!isBookingStatus(next) || !allowedBookingTransitions(current).includes(next)) {
+    return "That status change is not allowed.";
+  }
+  if (next === "confirmed" && !context.paymentVerified) {
+    return "A booking cannot be confirmed until a verified payment exists.";
+  }
+  if (
+    next !== "confirmed" &&
+    next !== "cancelled" &&
+    next !== "rejected" &&
+    next !== "pending" &&
+    !context.providerId
+  ) {
+    return "Assign a provider before using this status.";
+  }
+  if (next === "completed" && !context.paymentVerified) {
+    return "A booking cannot be completed until a verified payment exists.";
+  }
+  return null;
+}
+
+export function lagosDate(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: BUSINESS_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+export function lagosYear(now: Date) {
+  return Number(
+    new Intl.DateTimeFormat("en-US", { timeZone: BUSINESS_TIME_ZONE, year: "numeric" }).format(now),
+  );
+}
+
+function lagosMonth(iso: string, year: number) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return -1;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: BUSINESS_TIME_ZONE,
+    year: "numeric",
+    month: "numeric",
+  }).formatToParts(date);
+  const foundYear = Number(parts.find((part) => part.type === "year")?.value);
+  const foundMonth = Number(parts.find((part) => part.type === "month")?.value);
+  if (foundYear !== year || !foundMonth) return -1;
+  return foundMonth - 1;
+}
+
+export type PaymentRow = { amount: number; status: string; createdAt: string; verified: boolean };
 export type QuoteRow = {
   id: string;
   reference: string;
@@ -93,12 +157,6 @@ export type AdminBookingView = BookingRow & { customerName: string; providerName
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-function monthIndex(iso: string, year: number) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime()) || date.getFullYear() !== year) return -1;
-  return date.getMonth();
-}
-
 export function customerIds(roles: RoleRow[]) {
   const blocked = new Set(
     roles.filter((row) => row.role === "admin" || row.role === "provider").map((row) => row.userId),
@@ -114,6 +172,13 @@ export function customerIds(roles: RoleRow[]) {
 
 export function providerIds(roles: RoleRow[]) {
   return [...new Set(roles.filter((row) => row.role === "provider").map((row) => row.userId))];
+}
+
+export function approvedProviderIds(roles: RoleRow[], applications: ApplicationRow[]) {
+  const approved = new Set(
+    applications.filter((row) => row.status === "approved").map((row) => row.userId),
+  );
+  return providerIds(roles).filter((id) => approved.has(id));
 }
 
 export function nameFor(profiles: ProfileRow[], id: string | null) {
@@ -141,19 +206,19 @@ export function buildAdminOverview(input: {
   quotations: QuoteRow[];
   applications: ApplicationRow[];
 }) {
-  const year = input.now.getFullYear();
+  const year = lagosYear(input.now);
   const customers = customerIds(input.roles);
-  const providers = providerIds(input.roles);
+  const providers = approvedProviderIds(input.roles, input.applications);
   const bookings = presentBookings(input.bookings, input.profiles);
   const monthlyBookings = new Array(12).fill(0) as number[];
   const monthlyRevenue = new Array(12).fill(0) as number[];
   for (const booking of bookings) {
-    const month = monthIndex(booking.createdAt, year);
+    const month = lagosMonth(booking.createdAt, year);
     if (month >= 0) monthlyBookings[month] += 1;
   }
-  const successful = input.payments.filter((payment) => payment.status === "successful");
-  for (const payment of successful) {
-    const month = monthIndex(payment.createdAt, year);
+  const verified = input.payments.filter((payment) => payment.verified);
+  for (const payment of verified) {
+    const month = lagosMonth(payment.createdAt, year);
     if (month >= 0) monthlyRevenue[month] += Number(payment.amount) || 0;
   }
   const statusCounts = Object.fromEntries(BOOKING_STATUSES.map((status) => [status, 0])) as Record<
@@ -184,8 +249,8 @@ export function buildAdminOverview(input: {
     acceptedQuotations: input.quotations.filter(
       (row) => row.status === "accepted" || row.status === "converted",
     ).length,
-    successfulPayments: successful.length,
-    revenue: successful.reduce((total, payment) => total + (Number(payment.amount) || 0), 0),
+    successfulPayments: verified.length,
+    revenue: verified.reduce((total, payment) => total + (Number(payment.amount) || 0), 0),
     monthlyBookings,
     monthlyRevenue,
     monthLabels: MONTHS,
@@ -212,7 +277,7 @@ export function filterBookings(
   return bookings.filter((booking) => {
     if (filters.status && booking.status !== filters.status) return false;
     if (filters.service && booking.service !== filters.service) return false;
-    if (filters.date && !booking.scheduledFor.startsWith(filters.date)) return false;
+    if (filters.date && lagosDate(booking.scheduledFor) !== filters.date) return false;
     if (!query) return true;
     return [
       booking.reference,
