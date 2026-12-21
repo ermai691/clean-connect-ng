@@ -102,6 +102,71 @@ export function bookingTransitionError(
   return null;
 }
 
+export function verifiedPaymentCovers(
+  bookingAmount: number,
+  payments: { amount: number; verifiedAt: string | null }[],
+) {
+  const verified = payments.filter((payment) => Boolean(payment.verifiedAt));
+  if (!verified.length) return false;
+  const total = verified.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+  return total + 0.001 >= (Number(bookingAmount) || 0);
+}
+
+const CUSTOMER_LOCKED_FIELDS = [
+  "customerId",
+  "providerId",
+  "service",
+  "packageName",
+  "category",
+  "amount",
+  "scheduledFor",
+  "address",
+  "notes",
+  "reference",
+] as const;
+
+export function customerCancellationError(
+  before: Record<(typeof CUSTOMER_LOCKED_FIELDS)[number] | "status", string | number | null>,
+  after: Record<(typeof CUSTOMER_LOCKED_FIELDS)[number] | "status", string | number | null>,
+) {
+  if (!["pending", "confirmed", "provider_assigned", "accepted"].includes(String(before.status))) {
+    return "This booking can no longer be cancelled.";
+  }
+  if (after.status !== "cancelled") return "Customers can only cancel an eligible booking.";
+  for (const field of CUSTOMER_LOCKED_FIELDS) {
+    if (before[field] !== after[field]) return "Customers cannot change protected booking details.";
+  }
+  return null;
+}
+
+const PROVIDER_REQUIRED = new Set([
+  "provider_assigned",
+  "accepted",
+  "on_the_way",
+  "arrived",
+  "in_progress",
+  "completed",
+]);
+
+export function providerAssignmentError(input: {
+  status: string;
+  previousProviderId: string | null;
+  nextProviderId: string | null;
+  approved: boolean;
+}) {
+  const changed = input.previousProviderId !== input.nextProviderId;
+  if (!changed && !PROVIDER_REQUIRED.has(input.status)) return null;
+  if (!input.nextProviderId) {
+    return PROVIDER_REQUIRED.has(input.status)
+      ? "This booking requires an approved provider."
+      : null;
+  }
+  if ((changed || PROVIDER_REQUIRED.has(input.status)) && !input.approved) {
+    return "That provider is not approved.";
+  }
+  return null;
+}
+
 export function lagosDate(iso: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;

@@ -3,11 +3,13 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import {
   BOOKING_STATUSES,
+  bookingTransitionError,
   buildAdminOverview,
   customerIds,
   approvedProviderIds,
-  bookingTransitionError,
   presentBookings,
+  providerAssignmentError,
+  verifiedPaymentCovers,
   type AddressRow,
   type ApplicationRow,
   type BookingRow,
@@ -337,15 +339,16 @@ export const updateAdminBookingStatus = createServerFn({ method: "POST" })
     if (!gate.ok) return gate;
     const current = await gate.admin
       .from("bookings")
-      .select("status, provider_id")
+      .select("status, provider_id, amount")
       .eq("id", data.bookingId)
       .maybeSingle();
     if (current.error || !current.data) return { ok: false as const, error: "Booking not found." };
     const providerId =
       data.status === "provider_assigned"
         ? (data.providerId ?? current.data.provider_id)
-        : (current.data.provider_id ?? data.providerId ?? null);
-    if (data.status === "provider_assigned" && providerId) {
+        : (current.data.provider_id ?? null);
+    let approved = false;
+    if (providerId) {
       const [role, application] = await Promise.all([
         gate.admin
           .from("user_roles")
@@ -360,13 +363,57 @@ export const updateAdminBookingStatus = createServerFn({ method: "POST" })
           .eq("status", "approved")
           .maybeSingle(),
       ]);
-      if (role.error || application.error || !role.data || !application.data) {
-        return { ok: false as const, error: "That provider is not approved." };
+      if (role.error || application.error)
+        return { ok: false as const, error: "The provider could not be checked." };
+      approved = Boolean(role.data && application.data);
+    }
+    const assignmentError = providerAssignmentError({
+      status: data.status,
+      previousProviderId: current.data.provider_id,
+      nextProviderId: providerId,
+      approved,
+    });
+    if (assignmentError) return { ok: false as const, error: assignmentError };
+    const paymentRows = await (
+      gate.admin.from("payments") as unknown as {
+        select: (columns: string) => {
+          eq: (
+            column: string,
+            value: string,
+          ) => Promise<{
+            data: { amount: number | string; verified_at: string | null }[] | null;
+            error: { message: string } | null;
+          }>;
+        };
+      }
+    )
+      .select("amount, verified_at")
+      .eq("booking_id", data.bookingId);
+    if (paymentRows.error) {
+      if (/verified_at/i.test(paymentRows.error.message)) {
+        if (data.status === "confirmed" || data.status === "completed") {
+          return {
+            ok: false as const,
+            error:
+              "Payment verification is not installed yet, so this booking cannot be confirmed or completed.",
+          };
+        }
+      } else {
+        return { ok: false as const, error: "The payment record could not be checked." };
       }
     }
+    const paymentVerified = paymentRows.error
+      ? false
+      : verifiedPaymentCovers(
+          Number(current.data.amount) || 0,
+          (paymentRows.data ?? []).map((payment) => ({
+            amount: Number(payment.amount) || 0,
+            verifiedAt: payment.verified_at,
+          })),
+        );
     const transitionError = bookingTransitionError(current.data.status, data.status, {
       providerId,
-      paymentVerified: false,
+      paymentVerified,
     });
     if (transitionError) return { ok: false as const, error: transitionError };
     const updated = await gate.admin

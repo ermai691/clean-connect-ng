@@ -1,12 +1,16 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import {
   allowedBookingTransitions,
   approvedProviderIds,
   bookingTransitionError,
   buildAdminOverview,
+  customerCancellationError,
   customerIds,
   filterBookings,
   lagosDate,
+  providerAssignmentError,
+  verifiedPaymentCovers,
   type BookingRow,
   type PaymentRow,
   type ProfileRow,
@@ -126,5 +130,127 @@ const visible = filterBookings(overview.recentBookings, {
 });
 assert.equal(visible.length, 1);
 assert.equal(filterBookings(overview.recentBookings, { status: "completed" }).length, 0);
+
+const bookingFields = {
+  customerId: "c1",
+  providerId: null,
+  service: "House Cleaning",
+  packageName: null,
+  category: "Home",
+  amount: 10000,
+  scheduledFor: "2026-03-02T09:00:00.000Z",
+  address: "Wuse",
+  notes: null,
+  reference: "CC-1",
+  status: "pending",
+};
+assert.equal(
+  customerCancellationError(bookingFields, { ...bookingFields, status: "cancelled" }),
+  null,
+);
+assert.equal(
+  customerCancellationError(bookingFields, { ...bookingFields, status: "cancelled", amount: 1 }),
+  "Customers cannot change protected booking details.",
+);
+assert.equal(
+  customerCancellationError(bookingFields, {
+    ...bookingFields,
+    status: "cancelled",
+    address: "Other",
+  }),
+  "Customers cannot change protected booking details.",
+);
+assert.equal(
+  customerCancellationError(bookingFields, {
+    ...bookingFields,
+    status: "cancelled",
+    providerId: "p1",
+  }),
+  "Customers cannot change protected booking details.",
+);
+assert.equal(
+  customerCancellationError(
+    { ...bookingFields, status: "completed" },
+    { ...bookingFields, status: "cancelled" },
+  ),
+  "This booking can no longer be cancelled.",
+);
+
+assert.equal(verifiedPaymentCovers(10000, []), false);
+assert.equal(verifiedPaymentCovers(10000, [{ amount: 10000, verifiedAt: null }]), false);
+assert.equal(
+  verifiedPaymentCovers(10000, [{ amount: 10000, verifiedAt: "2026-03-01T00:00:00.000Z" }]),
+  true,
+);
+assert.equal(
+  verifiedPaymentCovers(10000, [
+    { amount: 10000, verifiedAt: null },
+    { amount: 4000, verifiedAt: "2026-03-01T00:00:00.000Z" },
+  ]),
+  false,
+);
+assert.equal(
+  verifiedPaymentCovers(10000, [
+    { amount: 6000, verifiedAt: "2026-03-01T00:00:00.000Z" },
+    { amount: 4000, verifiedAt: "2026-03-02T00:00:00.000Z" },
+  ]),
+  true,
+);
+
+assert.equal(
+  providerAssignmentError({
+    status: "provider_assigned",
+    previousProviderId: null,
+    nextProviderId: "p1",
+    approved: true,
+  }),
+  null,
+);
+assert.equal(
+  providerAssignmentError({
+    status: "provider_assigned",
+    previousProviderId: null,
+    nextProviderId: "p1",
+    approved: false,
+  }),
+  "That provider is not approved.",
+);
+assert.equal(
+  providerAssignmentError({
+    status: "provider_assigned",
+    previousProviderId: null,
+    nextProviderId: null,
+    approved: false,
+  }),
+  "This booking requires an approved provider.",
+);
+assert.equal(
+  providerAssignmentError({
+    status: "pending",
+    previousProviderId: null,
+    nextProviderId: "p9",
+    approved: false,
+  }),
+  "That provider is not approved.",
+);
+assert.equal(
+  providerAssignmentError({
+    status: "accepted",
+    previousProviderId: "p1",
+    nextProviderId: "p1",
+    approved: false,
+  }),
+  "That provider is not approved.",
+);
+
+const guardSql = readFileSync(
+  "supabase/migrations/20261221120000_booking_update_guards.sql",
+  "utf8",
+);
+const approvalAt = guardSql.indexOf("provider_is_approved");
+const unchangedAt = guardSql.indexOf("new.status is not distinct from old.status then");
+assert.ok(approvalAt > 0 && unchangedAt > approvalAt);
+assert.match(guardSql, /Customers can only cancel an eligible booking/);
+assert.match(guardSql, /sum\(amount\) filter \(where verified_at is not null\)/);
 
 console.log("admin ops tests passed");
