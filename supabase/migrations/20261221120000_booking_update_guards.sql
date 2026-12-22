@@ -33,17 +33,20 @@ declare
   payment_verified boolean;
   protected_change boolean;
 begin
+  if new.id is distinct from old.id then
+    raise exception 'The booking id cannot be changed';
+  end if;
+  if new.created_at is distinct from old.created_at then
+    raise exception 'The booking creation time cannot be changed';
+  end if;
+
+  -- Freeze every column except status and the automatic updated_at.
+  -- This covers id, created_at, professional_preference, price, service,
+  -- address, schedule, provider, and any booking column added later.
   protected_change :=
-    new.customer_id is distinct from old.customer_id
-    or new.provider_id is distinct from old.provider_id
-    or new.service is distinct from old.service
-    or new.package is distinct from old.package
-    or new.category is distinct from old.category
-    or new.amount is distinct from old.amount
-    or new.scheduled_for is distinct from old.scheduled_for
-    or new.address is distinct from old.address
-    or new.notes is distinct from old.notes
-    or new.reference is distinct from old.reference;
+    (to_jsonb(new) - 'status' - 'updated_at')
+    is distinct from
+    (to_jsonb(old) - 'status' - 'updated_at');
 
   if auth.uid() = old.customer_id and not private.has_role(auth.uid(), 'admin') then
     if protected_change or new.status is distinct from 'cancelled' then
@@ -61,15 +64,18 @@ begin
     raise exception 'Providers cannot change protected booking details';
   end if;
 
-  if new.provider_id is distinct from old.provider_id
-     or new.status in ('provider_assigned', 'accepted', 'on_the_way', 'arrived', 'in_progress', 'completed') then
+  if new.provider_id is distinct from old.provider_id then
     if new.provider_id is null
+       and old.status in ('provider_assigned', 'accepted', 'on_the_way', 'arrived', 'in_progress', 'completed')
        and new.status in ('provider_assigned', 'accepted', 'on_the_way', 'arrived', 'in_progress', 'completed') then
       raise exception 'This booking requires an approved provider';
-    end if;
-    if new.provider_id is not null and not public.provider_is_approved(new.provider_id) then
+    elsif new.provider_id is not null and not public.provider_is_approved(new.provider_id) then
       raise exception 'That provider is not approved';
     end if;
+  elsif new.provider_id is null
+        and new.status in ('provider_assigned', 'accepted', 'on_the_way', 'arrived', 'in_progress', 'completed')
+        and old.status in ('confirmed', 'provider_assigned', 'accepted', 'on_the_way', 'arrived', 'in_progress') then
+    raise exception 'This booking requires an approved provider';
   end if;
 
   if new.status is not distinct from old.status then

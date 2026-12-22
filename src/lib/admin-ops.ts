@@ -113,6 +113,8 @@ export function verifiedPaymentCovers(
 }
 
 const CUSTOMER_LOCKED_FIELDS = [
+  "id",
+  "createdAt",
   "customerId",
   "providerId",
   "service",
@@ -123,6 +125,7 @@ const CUSTOMER_LOCKED_FIELDS = [
   "address",
   "notes",
   "reference",
+  "professionalPreference",
 ] as const;
 
 export function customerCancellationError(

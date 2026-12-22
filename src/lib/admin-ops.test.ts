@@ -132,6 +132,8 @@ assert.equal(visible.length, 1);
 assert.equal(filterBookings(overview.recentBookings, { status: "completed" }).length, 0);
 
 const bookingFields = {
+  id: "b1",
+  createdAt: "2026-03-01T09:00:00.000Z",
   customerId: "c1",
   providerId: null,
   service: "House Cleaning",
@@ -142,6 +144,7 @@ const bookingFields = {
   address: "Wuse",
   notes: null,
   reference: "CC-1",
+  professionalPreference: null,
   status: "pending",
 };
 assert.equal(
@@ -149,7 +152,15 @@ assert.equal(
   null,
 );
 assert.equal(
-  customerCancellationError(bookingFields, { ...bookingFields, status: "cancelled", amount: 1 }),
+  customerCancellationError(bookingFields, { ...bookingFields, status: "cancelled", id: "other" }),
+  "Customers cannot change protected booking details.",
+);
+assert.equal(
+  customerCancellationError(bookingFields, {
+    ...bookingFields,
+    status: "cancelled",
+    createdAt: "2020-01-01T00:00:00.000Z",
+  }),
   "Customers cannot change protected booking details.",
 );
 assert.equal(
@@ -250,7 +261,9 @@ const guardSql = readFileSync(
 const approvalAt = guardSql.indexOf("provider_is_approved");
 const unchangedAt = guardSql.indexOf("new.status is not distinct from old.status then");
 assert.ok(approvalAt > 0 && unchangedAt > approvalAt);
-assert.match(guardSql, /Customers can only cancel an eligible booking/);
+assert.match(guardSql, /to_jsonb\(new\) - 'status' - 'updated_at'/);
+assert.match(guardSql, /The booking id cannot be changed/);
+assert.match(guardSql, /The booking creation time cannot be changed/);
 assert.match(guardSql, /sum\(amount\) filter \(where verified_at is not null\)/);
 
 console.log("admin ops tests passed");
