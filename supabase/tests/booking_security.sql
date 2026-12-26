@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS public.payments (
 );
 
 \ir ../migrations/20261221120000_booking_update_guards.sql
+\ir ../migrations/20261223120000_cancellation_penalties.sql
 
 DO $$
 BEGIN
@@ -90,7 +91,10 @@ CREATE POLICY booking_client_cancel
   TO booking_client
   USING (
     auth.uid() = customer_id
-    AND status IN ('pending', 'confirmed', 'provider_assigned', 'accepted')
+    AND status IN (
+      'pending', 'confirmed', 'provider_assigned', 'accepted',
+      'on_the_way', 'arrived', 'in_progress', 'completed'
+    )
   )
   WITH CHECK (auth.uid() = customer_id AND status = 'cancelled');
 
@@ -154,6 +158,13 @@ DECLARE
   paid_booking uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4';
   partial_booking uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5';
   assign_booking uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6';
+  fee_confirmed uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa7';
+  fee_assigned uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa8';
+  fee_accepted uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9';
+  fee_travel uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab';
+  fee_arrived uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaac';
+  fee_started uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaad';
+  fee_done uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaae';
   result text;
   created timestamptz;
 BEGIN
@@ -178,6 +189,17 @@ BEGIN
     (partial_booking, 'CC-PART', customer_a, 'House Cleaning', 10000, '2026-03-05T09:00:00Z', 'Wuse', '2026-03-01T09:00:00Z'),
     (assign_booking, 'CC-ASSIGN', customer_a, 'House Cleaning', 10000, '2026-03-06T09:00:00Z', 'Wuse', '2026-03-01T09:00:00Z');
 
+  INSERT INTO public.bookings (
+    id, reference, customer_id, provider_id, service, amount, scheduled_for, address, status, created_at
+  ) VALUES
+    (fee_confirmed, 'CC-FEE-C', customer_a, NULL, 'House Cleaning', 10000, '2026-03-07T09:00:00Z', 'Wuse', 'confirmed', '2026-03-01T09:00:00Z'),
+    (fee_assigned, 'CC-FEE-A', customer_a, provider_ok, 'House Cleaning', 10000, '2026-03-08T09:00:00Z', 'Wuse', 'provider_assigned', '2026-03-01T09:00:00Z'),
+    (fee_accepted, 'CC-FEE-AC', customer_a, provider_ok, 'House Cleaning', 10000, '2026-03-09T09:00:00Z', 'Wuse', 'accepted', '2026-03-01T09:00:00Z'),
+    (fee_travel, 'CC-FEE-T', customer_a, provider_ok, 'House Cleaning', 10000, '2026-03-10T09:00:00Z', 'Wuse', 'on_the_way', '2026-03-01T09:00:00Z'),
+    (fee_arrived, 'CC-FEE-AR', customer_a, provider_ok, 'House Cleaning', 10000, '2026-03-11T09:00:00Z', 'Wuse', 'arrived', '2026-03-01T09:00:00Z'),
+    (fee_started, 'CC-FEE-S', customer_a, provider_ok, 'House Cleaning', 10000, '2026-03-12T09:00:00Z', 'Wuse', 'in_progress', '2026-03-01T09:00:00Z'),
+    (fee_done, 'CC-FEE-D', customer_a, provider_ok, 'House Cleaning', 10000, '2026-03-13T09:00:00Z', 'Wuse', 'completed', '2026-03-01T09:00:00Z');
+
   INSERT INTO public.payments (booking_id, customer_id, amount, status, verified_at) VALUES
     (paid_booking, customer_a, 10000, 'successful', '2026-03-01T12:00:00Z'),
     (partial_booking, customer_a, 4000, 'successful', '2026-03-01T12:00:00Z'),
@@ -185,7 +207,7 @@ BEGIN
     (assign_booking, customer_a, 10000, 'successful', '2026-03-01T12:00:00Z');
 
   result := public.attempt_booking_change(customer_a, format(
-    'UPDATE public.bookings SET status = ''cancelled'' WHERE id = %L', own_booking));
+    'UPDATE public.bookings SET status = ''cancelled'', cancellation_reason = ''Plans changed'' WHERE id = %L', own_booking));
   IF result <> 'ok' THEN
     RAISE EXCEPTION 'customer cancel failed: %', result;
   END IF;
@@ -194,6 +216,12 @@ BEGIN
   END IF;
   IF (SELECT amount FROM public.bookings WHERE id = own_booking) <> 10000 THEN
     RAISE EXCEPTION 'customer cancel changed the price';
+  END IF;
+  IF (SELECT cancellation_penalty FROM public.bookings WHERE id = own_booking) <> 0 THEN
+    RAISE EXCEPTION 'pending cancellation was not free';
+  END IF;
+  IF (SELECT penalty_collected_at FROM public.bookings WHERE id = own_booking) IS NOT NULL THEN
+    RAISE EXCEPTION 'a free cancellation was marked as collected';
   END IF;
 
   result := public.attempt_booking_change(customer_a, format(
@@ -343,6 +371,13 @@ BEGIN
     RAISE EXCEPTION 'provider could not accept an assigned booking: %', result;
   END IF;
 
+  result := public.attempt_booking_change(provider_ok, format(
+    'UPDATE public.bookings SET status = ''cancelled'', cancellation_reason = ''Provider wants to cancel'' WHERE id = %L',
+    assign_booking));
+  IF result NOT LIKE '%Providers cannot cancel%' THEN
+    RAISE EXCEPTION 'provider cancelled a customer booking: %', result;
+  END IF;
+
   result := public.attempt_booking_change(NULL, format(
     'UPDATE public.bookings SET status = ''completed'' WHERE id = %L', unpaid_booking));
   IF result NOT LIKE '%not allowed%' THEN
@@ -355,6 +390,99 @@ BEGIN
   END IF;
   IF (SELECT id FROM public.bookings WHERE reference = 'CC-UNPAID') <> unpaid_booking THEN
     RAISE EXCEPTION 'booking id changed';
+  END IF;
+
+  result := public.attempt_booking_change(customer_a, format(
+    'UPDATE public.bookings SET status = ''cancelled'', cancellation_reason = ''Changed my mind'', cancellation_penalty = 1 WHERE id = %L',
+    fee_confirmed));
+  IF result <> 'ok' THEN
+    RAISE EXCEPTION 'confirmed cancellation failed: %', result;
+  END IF;
+  IF (SELECT cancellation_penalty FROM public.bookings WHERE id = fee_confirmed) <> 1000 THEN
+    RAISE EXCEPTION 'fake penalty was accepted';
+  END IF;
+  IF (SELECT penalty_collected_at FROM public.bookings WHERE id = fee_confirmed) IS NOT NULL THEN
+    RAISE EXCEPTION 'assessed penalty was marked collected';
+  END IF;
+
+  result := public.attempt_booking_change(customer_a, format(
+    'UPDATE public.bookings SET status = ''cancelled'', cancellation_reason = ''Again'', cancellation_penalty = 1000 WHERE id = %L',
+    fee_confirmed));
+  IF result <> 'rows=0' THEN
+    RAISE EXCEPTION 'second cancellation was accepted: %', result;
+  END IF;
+  IF (SELECT cancellation_penalty FROM public.bookings WHERE id = fee_confirmed) <> 1000 THEN
+    RAISE EXCEPTION 'second cancellation changed the fee';
+  END IF;
+
+  result := public.attempt_booking_change(customer_a, format(
+    'UPDATE public.bookings SET status = ''cancelled'', cancellation_reason = ''Need to reschedule'' WHERE id = %L',
+    fee_assigned));
+  IF result <> 'ok' OR (SELECT cancellation_penalty FROM public.bookings WHERE id = fee_assigned) <> 2000 THEN
+    RAISE EXCEPTION 'assignment penalty was wrong: %', result;
+  END IF;
+
+  result := public.attempt_booking_change(customer_a, format(
+    'UPDATE public.bookings SET status = ''cancelled'', cancellation_reason = ''Need to reschedule'' WHERE id = %L',
+    fee_accepted));
+  IF result <> 'ok' OR (SELECT cancellation_penalty FROM public.bookings WHERE id = fee_accepted) <> 2000 THEN
+    RAISE EXCEPTION 'accepted penalty was wrong: %', result;
+  END IF;
+
+  result := public.attempt_booking_change(customer_a, format(
+    'UPDATE public.bookings SET status = ''cancelled'', cancellation_reason = ''No longer needed'' WHERE id = %L',
+    fee_travel));
+  IF result <> 'ok' OR (SELECT cancellation_penalty FROM public.bookings WHERE id = fee_travel) <> 5000 THEN
+    RAISE EXCEPTION 'travel penalty was wrong: %', result;
+  END IF;
+
+  result := public.attempt_booking_change(customer_a, format(
+    'UPDATE public.bookings SET status = ''cancelled'', cancellation_reason = ''No longer needed'' WHERE id = %L',
+    fee_arrived));
+  IF result <> 'ok' OR (SELECT cancellation_penalty FROM public.bookings WHERE id = fee_arrived) <> 5000 THEN
+    RAISE EXCEPTION 'arrived penalty was wrong: %', result;
+  END IF;
+
+  result := public.attempt_booking_change(customer_a, format(
+    'UPDATE public.bookings SET status = ''cancelled'', cancellation_reason = ''Stop'' WHERE id = %L',
+    fee_started));
+  IF result NOT LIKE '%Work has already started%' THEN
+    RAISE EXCEPTION 'started work was cancelled: %', result;
+  END IF;
+
+  result := public.attempt_booking_change(customer_a, format(
+    'UPDATE public.bookings SET status = ''cancelled'', cancellation_reason = ''Stop'' WHERE id = %L',
+    fee_done));
+  IF result NOT LIKE '%completed booking cannot be cancelled%' THEN
+    RAISE EXCEPTION 'completed booking was cancelled: %', result;
+  END IF;
+
+  PERFORM set_config('app.user_id', customer_b::text, true);
+  EXECUTE 'SET LOCAL ROLE booking_client';
+  IF EXISTS (SELECT 1 FROM public.bookings WHERE id = fee_confirmed) THEN
+    RAISE EXCEPTION 'another customer could read the cancellation';
+  END IF;
+  EXECUTE 'RESET ROLE';
+
+  BEGIN
+    ALTER TABLE public.bookings DISABLE TRIGGER trg_bookings_status_transition;
+    UPDATE public.bookings
+      SET status = 'cancelled',
+          cancellation_penalty = 999,
+          cancellation_reason = 'bad',
+          previous_status = 'pending',
+          cancelled_at = now(),
+          cancelled_by = customer_a
+    WHERE id = unpaid_booking;
+    RAISE EXCEPTION 'bad penalty was saved';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM LIKE '%bad penalty was saved%' THEN
+      RAISE;
+    END IF;
+  END;
+  ALTER TABLE public.bookings ENABLE TRIGGER trg_bookings_status_transition;
+  IF (SELECT status FROM public.bookings WHERE id = unpaid_booking) <> 'pending' THEN
+    RAISE EXCEPTION 'failed fee recording did not roll back';
   END IF;
 END;
 $$;

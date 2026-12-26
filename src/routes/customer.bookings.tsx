@@ -11,6 +11,7 @@ import {
   useCustomerData,
   type Booking,
 } from "@/lib/customer-data";
+import { cancellationPreview } from "@/lib/admin-ops";
 
 export const Route = createFileRoute("/customer/bookings")({
   component: CustomerBookings,
@@ -24,6 +25,8 @@ function CustomerBookings() {
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [reviewFor, setReviewFor] = useState<Booking | null>(null);
+  const [cancelFor, setCancelFor] = useState<Booking | null>(null);
+  const [result, setResult] = useState<string | null>(null);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -43,13 +46,6 @@ function CustomerBookings() {
 
   if (error) return <ErrorState message={error} onRetry={() => void reload()} />;
 
-  const onCancel = async (id: string) => {
-    setBusy(id);
-    await cancelBooking(id);
-    await reload();
-    setBusy(null);
-  };
-
   return (
     <div className="cd-page">
       <div className="pd-page-head">
@@ -61,6 +57,26 @@ function CustomerBookings() {
           <i className="fas fa-plus" /> New Booking
         </Link>
       </div>
+
+      <section className="cd-policy" aria-label="Cancellation policy">
+        <h2>Cancellation policy</h2>
+        <ul>
+          <li>Before confirmation: no cancellation fee.</li>
+          <li>After confirmation, before a provider is assigned: ₦1,000.</li>
+          <li>After a provider is assigned or has accepted: ₦2,000.</li>
+          <li>When the provider is on the way or has arrived, before work starts: ₦5,000.</li>
+          <li>
+            After work starts, contact CleanConnect Support. The fee depends on the work already
+            done.
+          </li>
+          <li>A completed booking cannot be cancelled.</li>
+        </ul>
+      </section>
+      {result && (
+        <p className="cd-result" role="status">
+          {result}
+        </p>
+      )}
 
       <section className="pd-panel">
         <div className="cd-toolbar">
@@ -136,15 +152,17 @@ function CustomerBookings() {
                       </span>
                     </td>
                     <td>
-                      {isUpcoming(b) ? (
+                      {cancellationPreview(b.status).allowed ? (
                         <button
                           type="button"
                           className="pd-btn pd-btn-ghost"
                           disabled={busy === b.id}
-                          onClick={() => void onCancel(b.id)}
+                          onClick={() => setCancelFor(b)}
                         >
-                          {busy === b.id ? "Cancelling…" : "Cancel"}
+                          Cancel
                         </button>
+                      ) : b.status === "in_progress" ? (
+                        <span className="cd-sub">Contact CleanConnect Support</span>
                       ) : b.status === "completed" &&
                         !data.reviews.some((r) => r.booking_id === b.id) ? (
                         <button
@@ -166,6 +184,28 @@ function CustomerBookings() {
         )}
       </section>
 
+      {cancelFor && (
+        <CancelDialog
+          booking={cancelFor}
+          busy={busy === cancelFor.id}
+          onClose={() => setCancelFor(null)}
+          onConfirm={async (reason) => {
+            setBusy(cancelFor.id);
+            const res = await cancelBooking(cancelFor.id, reason);
+            setBusy(null);
+            if (!res.ok) return res.error;
+            setCancelFor(null);
+            setResult(
+              res.penalty > 0
+                ? `${res.reference} was cancelled. A ₦${res.penalty.toLocaleString("en-NG")} cancellation fee was assessed. It has not been collected.`
+                : `${res.reference} was cancelled. There is no cancellation fee.`,
+            );
+            await reload();
+            return null;
+          }}
+        />
+      )}
+
       {reviewFor && (
         <ReviewDialog
           booking={reviewFor}
@@ -176,6 +216,67 @@ function CustomerBookings() {
           }}
         />
       )}
+    </div>
+  );
+}
+
+function CancelDialog({
+  booking,
+  busy,
+  onClose,
+  onConfirm,
+}: {
+  booking: Booking;
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: (reason: string) => Promise<string | null>;
+}) {
+  const preview = cancellationPreview(booking.status);
+  const [reason, setReason] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const submit = async () => {
+    const message = await onConfirm(reason);
+    if (message) setErr(message);
+  };
+  return (
+    <div className="cd-modal" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
+      <div className="cd-modal-card">
+        <h2 id="cancel-title">Confirm cancellation</h2>
+        <p>
+          <strong>{booking.reference}</strong>
+          <br />
+          {booking.service}
+        </p>
+        <p>Current status: {STATUS_LABEL[booking.status]}</p>
+        <p className="cd-policy-copy">{preview.summary}</p>
+        <p>
+          Cancellation fee:{" "}
+          <strong>{preview.penalty == null ? "Not available" : ngn(preview.penalty)}</strong>
+        </p>
+        <label>
+          Reason for cancellation
+          <textarea
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            rows={3}
+            required
+          />
+        </label>
+        {err && <p className="cd-error">{err}</p>}
+        <div className="cd-modal-actions">
+          <button type="button" className="pd-btn pd-btn-ghost" onClick={onClose}>
+            Keep booking
+          </button>
+          <button
+            type="button"
+            className="pd-btn pd-btn-primary"
+            disabled={busy || reason.trim().length === 0}
+            onClick={() => void submit()}
+          >
+            {busy ? "Cancelling…" : "Confirm cancellation"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

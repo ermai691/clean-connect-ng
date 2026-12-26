@@ -44,6 +44,84 @@ export function allowedBookingTransitions(status: string): BookingStatus[] {
   return TRANSITIONS[status];
 }
 
+export type CancellationPreview = {
+  allowed: boolean;
+  penalty: number | null;
+  summary: string;
+};
+
+/** Preview only. The database calculates and stores the penalty. */
+export function cancellationPreview(status: string): CancellationPreview {
+  switch (status) {
+    case "pending":
+      return {
+        allowed: true,
+        penalty: 0,
+        summary: "This booking has not been confirmed. Cancelling it is free.",
+      };
+    case "confirmed":
+      return {
+        allowed: true,
+        penalty: 1000,
+        summary:
+          "This booking is confirmed, but a provider has not been assigned. Cancelling it will attract a ₦1,000 cancellation fee.",
+      };
+    case "provider_assigned":
+      return {
+        allowed: true,
+        penalty: 2000,
+        summary:
+          "A provider has been assigned but has not accepted the job. Cancelling this booking will attract a ₦2,000 cancellation fee. Do you want to continue?",
+      };
+    case "accepted":
+      return {
+        allowed: true,
+        penalty: 2000,
+        summary:
+          "Your provider has accepted this booking. Cancelling it will attract a ₦2,000 cancellation fee. Do you want to continue?",
+      };
+    case "on_the_way":
+      return {
+        allowed: true,
+        penalty: 5000,
+        summary:
+          "Your provider is already on the way. Cancelling this booking will attract a ₦5,000 cancellation fee. Do you want to continue?",
+      };
+    case "arrived":
+      return {
+        allowed: true,
+        penalty: 5000,
+        summary:
+          "Your provider has arrived, but the work has not started. Cancelling this booking will attract a ₦5,000 cancellation fee. Do you want to continue?",
+      };
+    case "in_progress":
+      return {
+        allowed: false,
+        penalty: null,
+        summary:
+          "Work has started. Please contact CleanConnect Support so the completed work can be reviewed. You cannot cancel this booking directly.",
+      };
+    case "completed":
+      return {
+        allowed: false,
+        penalty: null,
+        summary: "A completed booking cannot be cancelled.",
+      };
+    case "cancelled":
+      return {
+        allowed: false,
+        penalty: null,
+        summary: "This booking is already cancelled.",
+      };
+    default:
+      return {
+        allowed: false,
+        penalty: null,
+        summary: "This booking can no longer be cancelled.",
+      };
+  }
+}
+
 export type RoleRow = { userId: string; role: string };
 export type ProfileRow = {
   id: string;
@@ -68,6 +146,11 @@ export type BookingRow = {
   notes: string | null;
   status: string;
   createdAt: string;
+  previousStatus?: string | null;
+  cancellationReason?: string | null;
+  cancellationPenalty?: number | null;
+  cancelledAt?: string | null;
+  penaltyCollectedAt?: string | null;
 };
 export const BUSINESS_TIME_ZONE = "Africa/Lagos";
 

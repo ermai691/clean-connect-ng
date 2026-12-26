@@ -66,6 +66,12 @@ export type Database = {
           service: string
           status: string
           updated_at: string
+          previous_status: string | null
+          cancellation_reason: string | null
+          cancellation_penalty: number | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          penalty_collected_at: string | null
         }
         Insert: {
           address?: string | null
@@ -82,6 +88,12 @@ export type Database = {
           service: string
           status?: string
           updated_at?: string
+          previous_status?: string | null
+          cancellation_reason?: string | null
+          cancellation_penalty?: number | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          penalty_collected_at?: string | null
         }
         Update: {
           address?: string | null
@@ -98,6 +110,12 @@ export type Database = {
           service?: string
           status?: string
           updated_at?: string
+          previous_status?: string | null
+          cancellation_reason?: string | null
+          cancellation_penalty?: number | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          penalty_collected_at?: string | null
         }
         Relationships: []
       }

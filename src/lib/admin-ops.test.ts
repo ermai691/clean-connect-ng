@@ -5,6 +5,7 @@ import {
   approvedProviderIds,
   bookingTransitionError,
   buildAdminOverview,
+  cancellationPreview,
   customerCancellationError,
   customerIds,
   filterBookings,
@@ -115,6 +116,14 @@ assert.deepEqual(
   approvedProviderIds(roles, [{ userId: "p1", status: "pending", services: [] }]),
   [],
 );
+assert.equal(cancellationPreview("pending").penalty, 0);
+assert.equal(cancellationPreview("confirmed").penalty, 1000);
+assert.equal(cancellationPreview("provider_assigned").penalty, 2000);
+assert.equal(cancellationPreview("accepted").penalty, 2000);
+assert.equal(cancellationPreview("on_the_way").penalty, 5000);
+assert.equal(cancellationPreview("arrived").penalty, 5000);
+assert.equal(cancellationPreview("in_progress").allowed, false);
+assert.equal(cancellationPreview("completed").allowed, false);
 assert.equal(overview.revenue, 4000);
 assert.equal(overview.successfulPayments, 1);
 assert.equal(overview.pendingBookings, 1);

@@ -103,7 +103,7 @@ async function loadRecords(admin: Awaited<ReturnType<typeof database>>) {
       admin
         .from("bookings")
         .select(
-          "id, reference, customer_id, provider_id, service, category, package, amount, scheduled_for, address, notes, status, created_at",
+          "id, reference, customer_id, provider_id, service, category, package, amount, scheduled_for, address, notes, status, created_at, previous_status, cancellation_reason, cancellation_penalty, cancelled_at, penalty_collected_at",
         )
         .order("id", { ascending: true })
         .range(from, to),
@@ -187,6 +187,11 @@ async function loadRecords(admin: Awaited<ReturnType<typeof database>>) {
     notes: row.notes,
     status: row.status,
     createdAt: row.created_at,
+    previousStatus: row.previous_status,
+    cancellationReason: row.cancellation_reason,
+    cancellationPenalty: row.cancellation_penalty == null ? null : Number(row.cancellation_penalty),
+    cancelledAt: row.cancelled_at,
+    penaltyCollectedAt: row.penalty_collected_at,
   }));
   const payments: PaymentRow[] = paymentsResult.rows.map((row) => ({
     amount: Number(row.amount) || 0,

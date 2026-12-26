@@ -1993,7 +1993,13 @@ img.home-photo { object-fit: cover; object-position: center 12%; }
 .cd-error { color: #b91c1c; font-size: .85rem; margin: 0; }
 .cd-ok { color: #15803d; font-size: .85rem; margin: 0; }
 .cd-modal { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: grid; place-items: center; padding: 20px; z-index: 80; }
-.cd-modal-card { background: var(--background); border-radius: 18px; padding: 22px; width: min(460px,100%); display: grid; gap: 14px; }
+.cd-modal-card { background: var(--background); border-radius: 18px; padding: 22px; width: min(520px,100%); display: grid; gap: 14px; }
+.cd-modal-card label { display: grid; gap: 6px; font-weight: 600; }
+.cd-policy { border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; margin-bottom: 16px; }
+.cd-policy h2 { margin: 0 0 8px; font-size: 1.2rem; }
+.cd-policy ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 6px; font-size: 1rem; line-height: 1.45; }
+.cd-policy-copy { font-size: 1rem; line-height: 1.45; }
+.cd-result { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
 .cd-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .cd-stars { display: flex; gap: 6px; }
 .cd-stars button { background: transparent; border: 0; font-size: 1.4rem; color: #d1d5db; cursor: pointer; }

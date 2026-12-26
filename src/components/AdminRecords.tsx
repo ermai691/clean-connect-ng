@@ -336,6 +336,25 @@ export function AdminBookings() {
           <p>Provider: {current.providerName || "Not assigned"}</p>
           {current.notes && <p>{current.notes}</p>}
           <p>Amount {money(current.amount)}</p>
+          {current.status === "cancelled" && (
+            <>
+              <p>Previous status: {(current.previousStatus || "Unknown").replaceAll("_", " ")}</p>
+              <p>Cancelled: {current.cancelledAt ? when(current.cancelledAt) : "—"}</p>
+              <p>Reason: {current.cancellationReason || "—"}</p>
+              <p>
+                Penalty assessed:{" "}
+                {current.cancellationPenalty == null
+                  ? "No fixed fee. Support must review the work already completed."
+                  : money(current.cancellationPenalty)}
+              </p>
+              <p>
+                Collected:{" "}
+                {current.penaltyCollectedAt
+                  ? when(current.penaltyCollectedAt)
+                  : "Not collected. An assessed fee is not verified revenue."}
+              </p>
+            </>
+          )}
           {choices.length === 0 ? (
             <p className="ad-note">No further status change is allowed.</p>
           ) : (

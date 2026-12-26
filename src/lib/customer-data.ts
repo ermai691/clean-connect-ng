@@ -31,6 +31,11 @@ export type Booking = {
   notes: string | null;
   status: BookingStatus;
   created_at: string;
+  previous_status?: string | null;
+  cancellation_reason?: string | null;
+  cancellation_penalty?: number | null;
+  cancelled_at?: string | null;
+  penalty_collected_at?: string | null;
 };
 
 export type Payment = {
@@ -333,9 +338,24 @@ export async function createBookingRecord(input: {
   return { ok: true as const, booking: booking as Booking };
 }
 
-export async function cancelBooking(id: string) {
-  const { error } = await supabase.from("bookings").update({ status: "cancelled" }).eq("id", id);
-  return error ? { ok: false as const, error: error.message } : { ok: true as const };
+export async function cancelBooking(id: string, reason: string) {
+  const trimmed = reason.trim();
+  if (!trimmed) return { ok: false as const, error: "A cancellation reason is required." };
+  const { data, error } = await supabase
+    .from("bookings")
+    .update({ status: "cancelled", cancellation_reason: trimmed })
+    .eq("id", id)
+    .select("reference, status, cancellation_penalty, penalty_collected_at")
+    .single();
+  if (error || !data) {
+    return { ok: false as const, error: error?.message ?? "The booking could not be cancelled." };
+  }
+  return {
+    ok: true as const,
+    reference: data.reference,
+    penalty: Number(data.cancellation_penalty ?? 0),
+    collected: data.penalty_collected_at != null,
+  };
 }
 
 export async function submitReview(input: {
